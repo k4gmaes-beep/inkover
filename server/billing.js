@@ -7,6 +7,7 @@ const WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET;
 const API = process.env.STRIPE_API_BASE || 'https://api.stripe.com';
 
 export const stripeReady = !!KEY;
+export const paymentMode = !KEY ? 'off' : /^(sk|rk)_live_/.test(KEY) ? 'live' : 'test';
 /** Without a Stripe key, local development gets a simulated checkout. Never in production. */
 export const demoBilling = !KEY && process.env.NODE_ENV !== 'production';
 

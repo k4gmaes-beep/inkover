@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url';
 
 if (existsSync('.env')) process.loadEnvFile('.env'); // real environment variables take precedence
 const PORT = Number(process.env.PORT || 3000);
-const APP_URL = (process.env.APP_URL ||= `http://localhost:${PORT}`).replace(/\/$/, '');
+// On Render the public address is provided, so the first deploy works before you add a domain.
+const APP_URL = (process.env.APP_URL ||= process.env.RENDER_EXTERNAL_URL || `http://localhost:${PORT}`).replace(/\/$/, '');
 const production = process.env.NODE_ENV === 'production';
 if (production && !APP_URL.startsWith('https:')) throw new Error('Set APP_URL to your https:// address in production.');
 if (process.env.STRIPE_SECRET_KEY && !process.env.STRIPE_WEBHOOK_SECRET) {
@@ -18,6 +19,7 @@ if (process.env.STRIPE_SECRET_KEY && !process.env.STRIPE_WEBHOOK_SECRET) {
 const { get, db } = await import('./db.js');
 const { routes, cleanUp, HttpError } = await import('./api.js');
 const { validSignature, handleWebhook, demoBilling } = await import('./billing.js');
+const { backUp } = await import('./backup.js');
 const { sendReminders } = await import('./reminders.js');
 const { extensionFiles, zip } = await import('./extension.js');
 
@@ -47,8 +49,13 @@ async function readBody(req, limit = 256 * 1024) {
   return Buffer.concat(chunks);
 }
 
-/** With TRUST_PROXY=1 the address added by your own proxy (the last one) is used. */
-const clientIp = (req) => (process.env.TRUST_PROXY === '1' && req.headers['x-forwarded-for']?.split(',').at(-1).trim()) || req.socket.remoteAddress;
+/**
+ * The visitor's address, used only for rate limits. Behind Cloudflare (Render included) set
+ * CLIENT_IP_HEADER=cf-connecting-ip: the last X-Forwarded-For entry there is a proxy shared by
+ * everyone. Behind a single proxy of your own, TRUST_PROXY=1 uses the address it added.
+ */
+const IP_HEADER = process.env.CLIENT_IP_HEADER?.toLowerCase();
+const clientIp = (req) => (IP_HEADER && req.headers[IP_HEADER]?.trim()) || (process.env.TRUST_PROXY === '1' && req.headers['x-forwarded-for']?.split(',').at(-1).trim()) || req.socket.remoteAddress;
 
 function findRoute(method, path) {
   const exact = routes[`${method} ${path}`];
@@ -102,6 +109,10 @@ export const server = createServer(async (req, res) => {
     try { path = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { throw new HttpError(400, 'Bad address.'); }
     if (path === '/healthz') { get('SELECT 1 AS ok'); return json(res, 200, { ok: true }); }
     if (path.startsWith('/api/')) return await api(req, res, path);
+    if (production && req.headers.host !== new URL(APP_URL).host) { // e.g. the host's own address, once you have a domain
+      res.writeHead(302, { location: APP_URL + req.url.replace(/^\/+/, '/') });
+      return res.end();
+    }
     if (!['GET', 'HEAD'].includes(req.method)) throw new HttpError(405, 'Method not allowed.');
     page(req, res, path);
   } catch (err) {
@@ -116,6 +127,13 @@ setInterval(cleanUp, 6 * 3_600_000).unref();
 const remind = () => sendReminders().catch((err) => console.error('trial reminders failed', err));
 remind();
 setInterval(remind, 3_600_000).unref();
+if (production && process.env.DATABASE_PATH !== ':memory:') {
+  const daily = () => {
+    try { const name = backUp(db); if (name) console.log(`Backup saved: ${name}`); } catch (err) { console.error('BACKUP FAILED', err.message); }
+  };
+  daily();
+  setInterval(daily, 3_600_000).unref(); // checks hourly, saves once a day
+}
 server.listen(PORT, () => {
   console.log(`Inkover is running at ${APP_URL}`);
   if (demoBilling) console.log('No STRIPE_SECRET_KEY: checkout is simulated and no card is charged.');

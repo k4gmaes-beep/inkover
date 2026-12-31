@@ -81,7 +81,9 @@ function sendSlack(org, device, blocked) {
 
 // ---------- routes ----------
 export const routes = {
-  'GET /api/config': () => ({ plans: PLANS, trialDays: TRIAL_DAYS, testCheckout: billing.demoBilling, storeUrl: process.env.EXTENSION_STORE_URL || null, legal }),
+  'GET /api/config': () => ({ plans: PLANS, trialDays: TRIAL_DAYS, testCheckout: billing.demoBilling, storeUrl: process.env.EXTENSION_STORE_URL || null, legal, payments: billing.paymentMode, email: emailReady }),
+  /** Tells a visitor their own address, so `npm run check-live` can confirm visitors are told apart. */
+  'GET /api/ip': ({ ip }) => ({ ip }),
 
   async 'POST /api/signup'({ body, ip, res }) {
     need(allowed(`signup:${ip}`, 10, 3_600_000), 'Too many attempts. Try again in an hour.', 429);

@@ -4,12 +4,14 @@
   "private": true,
   "type": "module",
   "description": "Stops customer data and credentials from being pasted into AI tools.",
-  "engines": { "node": ">=22.13" },
+  "engines": { "node": ">=22.13 <25" },
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning server/index.js",
     "dev": "node --watch --disable-warning=ExperimentalWarning server/index.js",
     "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
     "build:store": "node scripts/build-store.js",
+    "check-live": "node scripts/check-live.js",
+    "restore": "node --disable-warning=ExperimentalWarning scripts/restore.js",
     "delete-account": "node --disable-warning=ExperimentalWarning scripts/delete-account.js",
     "reset-password": "node --disable-warning=ExperimentalWarning scripts/reset-password.js"
   }

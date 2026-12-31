@@ -4,3 +4,6 @@ data
 .git
 test
 dist
+docs
+.github
+scripts/store-images.mjs

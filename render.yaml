@@ -1,0 +1,24 @@
+# Render Blueprint. Steps: docs/hosting.md
+services:
+  - type: web
+    name: inkover
+    runtime: node
+    plan: 0.5c-512mb # $7 a month in December 2026. Disks need a paid plan
+    # Cannot be changed later. Others: ohio, virginia, frankfurt, singapore
+    region: oregon
+    buildCommand: node --version # nothing to install
+    startCommand: node --disable-warning=ExperimentalWarning server/index.js
+    healthCheckPath: /healthz
+    autoDeployTrigger: checksPass # only after the GitHub tests pass
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 1 # can grow later, never shrink
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_PATH
+        value: /data/inkover.db
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip
+# Keys and business details are added in Render's Environment page, never here: this file is public.

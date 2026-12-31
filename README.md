@@ -53,13 +53,11 @@ Prompt text never reaches the server. The extension sends the tool, action, cate
 3. Checkout runs on Stripe. Access starts on return and is kept in step by webhooks.
 4. Switching plans charges the difference at once. Cards, invoices and cancellation are in the Stripe portal.
 
-## Go live with Stripe
+## Put it online
 
-1. Copy `.env.example` to `.env`. Set `STRIPE_SECRET_KEY`, `APP_URL` (https) and `NODE_ENV=production`.
-2. In Stripe, add a webhook to `https://your-domain/api/stripe/webhook` for `checkout.session.completed` and `customer.subscription.*`. Put its secret in `STRIPE_WEBHOOK_SECRET`.
-3. Save the customer portal settings once in the Stripe dashboard, with cancellation on and plan switching off (the app handles switching).
+Follow [docs/hosting.md](docs/hosting.md): a step-by-step guide for Render, covering your domain, Stripe, email, backups and restore. `render.yaml` holds the setup. The Dockerfile works on any other host with a persistent, encrypted disk mounted at `/data`.
 
-Prices are sent from `server/plans.js`, so there are no products to create. A Dockerfile is included; mount a volume at `/data`.
+Prices are sent to Stripe from `server/plans.js`, so there are no products to create there.
 
 ## Email
 
@@ -87,7 +85,7 @@ Upload `dist/inkover-store.zip`. This copy has no company built in, so people ty
 - Have a lawyer review `/privacy` and `/terms` (text in `public/js/legal.js`), then fill in the details listed in `.env.example`. Both pages say "Draft" until you set `POLICIES_EFFECTIVE`. Ask in particular about a data processing agreement, which EU and UK customers will expect, and about staff-monitoring rules.
 - If you change what the app stores or sends, update `public/js/legal.js`.
 - Handle deletion requests with `npm run delete-account -- someone@company.com`.
-- Back up the SQLite file. The rate limiter is in memory, so run one server process.
+- Run one copy of the server only: the database is a file and the rate limiter is in memory. Backups run daily in production.
 
 ## Known limits
 

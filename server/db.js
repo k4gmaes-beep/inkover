@@ -1,9 +1,12 @@
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { applyPendingRestore } from './backup.js';
 
 const file = process.env.DATABASE_PATH || './data/inkover.db';
 if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true });
+
+if (file !== ':memory:' && process.argv[1]?.endsWith('index.js')) applyPendingRestore(file); // the app only, not scripts beside it
 
 export const db = new DatabaseSync(file);
 db.exec(`
