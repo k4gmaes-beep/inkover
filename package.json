@@ -10,6 +10,7 @@
     "dev": "node --watch --disable-warning=ExperimentalWarning server/index.js",
     "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
     "build:store": "node scripts/build-store.js",
+    "delete-account": "node --disable-warning=ExperimentalWarning scripts/delete-account.js",
     "reset-password": "node --disable-warning=ExperimentalWarning scripts/reset-password.js"
   }
 }

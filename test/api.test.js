@@ -249,6 +249,24 @@ test('trial emails go out once each, retry after failure, and skip paying compan
   assert.ok(old.id && c.id && !mail.some((m) => /Co \d/.test(m.text)));
 });
 
+test('deleting a company removes everything it owned and nothing else', async () => {
+  const [a, b] = [await org(), await org()];
+  for (const c of [a, b]) {
+    const { token } = (await c.enroll('Ana')).data;
+    await client()('POST', '/api/ext/events', { events: [{ tool: 'chatgpt', kind: 'text', action: 'block', counts: { payment: 1 } }] }, bearer(token));
+  }
+  db.run('DELETE FROM orgs WHERE id = ?', a.id); // what scripts/delete-account.js runs
+  const tables = ['users', 'devices', 'events', 'tool_use'];
+  const left = (o) => tables.map((t) => db.get(`SELECT COUNT(*) AS n FROM ${t} WHERE org_id = ?`, o.id).n);
+  assert.deepEqual(left(a), [0, 0, 0, 0]);
+  assert.deepEqual(left(b), [1, 1, 1, 1]);
+  assert.equal(db.all('SELECT 1 FROM sessions WHERE user_id NOT IN (SELECT id FROM users)').length, 0);
+});
+
+test('policies stay marked as drafts by default', async () => {
+  assert.equal((await client()('GET', '/api/config')).data.legal.effective, undefined);
+});
+
 test('seat limit is enforced', async () => {
   const c = await org();
   db.run("UPDATE orgs SET status = 'active', plan = 'starter' WHERE id = ?", c.id);

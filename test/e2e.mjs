@@ -31,6 +31,10 @@ try {
     await shot(`${name}-phone`);
     await page.setViewportSize({ width: 1280, height: 900 });
   };
+  for (const [path, title] of [['privacy', 'Privacy policy'], ['terms', 'Terms of service']]) {
+    await page.goto(`${BASE}/${path}`); await page.waitForSelector(`h1:text-is("${title}")`);
+    assert.ok(await page.isVisible('text=Draft. Not in force')); await shot(path); await narrow(path);
+  }
   await page.goto(BASE); await page.waitForSelector('.inked'); await page.evaluate(() => document.fonts.ready);
   await shot('landing'); await narrow('landing');
   await page.click('text=Start 7-day free trial >> nth=0');

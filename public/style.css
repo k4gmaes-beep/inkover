@@ -151,3 +151,6 @@ footer { border-top: 1px solid var(--line); padding: 28px 0 48px; }
 .after { margin-top: 56px; }
 .gap { margin-top: 16px; }
 .code { font-family: var(--mono); letter-spacing: .06em; user-select: all; }
+.legal h2 { margin-top: 1.8em; }
+.legal li { margin-bottom: .4em; max-width: 66ch; }
+footer a { margin-left: 12px; }

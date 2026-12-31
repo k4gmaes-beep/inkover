@@ -82,7 +82,9 @@ Upload `dist/inkover-store.zip`. This copy has no company built in, so people ty
 
 - Publish the extension to the Chrome Web Store. "Load unpacked" is fine for pilots only. Store review will ask about access to AI sites.
 - Test on the live AI sites and repeat regularly. Sites change their editors.
-- Add terms, a privacy policy, and advice for customers on telling staff. Some countries require notice or consultation before monitoring.
+- Have a lawyer review `/privacy` and `/terms` (text in `public/js/legal.js`), then fill in the details listed in `.env.example`. Both pages say "Draft" until you set `POLICIES_EFFECTIVE`. Ask in particular about a data processing agreement, which EU and UK customers will expect, and about staff-monitoring rules.
+- If you change what the app stores or sends, update `public/js/legal.js`.
+- Handle deletion requests with `npm run delete-account -- someone@company.com`.
 - Back up the SQLite file. The rate limiter is in memory, so run one server process.
 
 ## Known limits

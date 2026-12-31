@@ -11,7 +11,7 @@ export const shell = (me, main) => html`
     </nav>
   </div></header>
   <main id="main">${main}</main>
-  <footer><div class="wrap small muted">Inkover checks text in the browser. What your team writes is never sent to us.</div></footer>`;
+  <footer><div class="wrap small muted">Inkover checks text in the browser. What your team writes is never sent to us. <a href="/privacy">Privacy</a> <a href="/terms">Terms</a></div></footer>`;
 
 const FEATURES = {
   starter: ['Up to 10 people', 'All 16 AI tools watched', 'Block, ask or remove, per type of data', 'Your own protected terms', 'AI policy and evidence report', '30 days of history'],
@@ -112,7 +112,7 @@ export function pricing({ me, config, root }) {
   mountPlans($('#plans'), config, me);
 }
 
-export function signup({ root, go }) {
+export function signup({ root, config, go }) {
   root.innerHTML = shell(null, html`<div class="narrow">
     <h1>Start your free trial</h1><p>Seven days, every feature, no card.</p>
     <form>
@@ -120,6 +120,7 @@ export function signup({ root, go }) {
       <div class="field"><label for="email">Work email</label><input id="email" name="email" type="email" required autocomplete="email"></div>
       <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" required minlength="10" autocomplete="new-password" aria-describedby="pw"><span id="pw" class="small muted">At least 10 characters.</span></div>
       <p class="error" role="alert"></p>
+      ${config.legal.effective ? html`<p class="small muted">By creating an account you agree to the <a href="/terms">terms</a> and confirm you’ve read the <a href="/privacy">privacy policy</a>.</p>` : ''}
       <button class="main">Create account</button>
     </form>
     <p class="small actions">Already have an account? <a href="/login">Log in</a></p></div>`);
@@ -235,7 +236,7 @@ export async function join({ root, me, config, params }) {
     <p>It stops passwords and client details from being pasted into AI tools by accident. Setting it up takes a couple of minutes.</p>
     ${installSteps(params[0], config.storeUrl)}
     <h2>What your company can see</h2>
-    <p>Which AI tools you open, and the type of detail that was caught, such as “card number”. Your prompts, the AI’s answers and the details themselves never leave your computer.</p></div>`);
+    <p>Which AI tools you open, and the type of detail that was caught, such as “card number”. Your prompts, the AI’s answers and the details themselves never leave your computer. <a href="/privacy">Full privacy policy</a></p></div>`);
 }
 
 export function checkoutTest({ root, me, config, go }) {

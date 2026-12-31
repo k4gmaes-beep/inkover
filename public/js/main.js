@@ -1,6 +1,7 @@
 import { $, api, html } from './lib.js';
 import * as pub from './public-pages.js';
 import * as app from './app-pages.js';
+import * as legal from './legal.js';
 
 const ROUTES = [
   [/^\/$/, pub.landing, 'Inkover: keep client data out of AI tools'],
@@ -9,6 +10,8 @@ const ROUTES = [
   [/^\/login$/, pub.login, 'Log in'],
   [/^\/forgot$/, pub.forgot, 'Reset your password'],
   [/^\/reset$/, pub.reset, 'Choose a new password'],
+  [/^\/privacy$/, legal.privacy, 'Privacy policy'],
+  [/^\/terms$/, legal.terms, 'Terms of service'],
   [/^\/verify$/, pub.verify, 'Confirm your email'],
   [/^\/confirm-email$/, pub.confirmEmail, 'Confirm your email', 'account'],
   [/^\/join\/([A-Z0-9]+)$/, pub.join, 'Set up Inkover'],

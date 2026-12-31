@@ -11,6 +11,12 @@ import { clearSample, hasSample, loadSample } from './sample.js';
 const { ACTIONS, CATEGORIES, DEFAULT_POLICY } = globalThis.InkoverDetect;
 const { TOOLS } = globalThis.InkoverTools;
 const DAY = 86_400_000;
+const { LEGAL_NAME, LEGAL_ADDRESS, CONTACT_EMAIL, GOVERNING_LAW, HOSTING, POLICIES_EFFECTIVE } = process.env;
+const legal = { name: LEGAL_NAME, address: LEGAL_ADDRESS, email: CONTACT_EMAIL, law: GOVERNING_LAW, host: HOSTING, effective: POLICIES_EFFECTIVE };
+const missing = Object.keys(legal).filter((k) => k !== 'effective' && !legal[k]);
+// A half-filled policy must never look final.
+if (legal.effective && missing.length) throw new Error(`POLICIES_EFFECTIVE is set, but these policy details are empty: ${missing.join(', ')}. See .env.example.`);
+if (!legal.effective && process.env.NODE_ENV === 'production') console.warn('The privacy policy and terms are still marked as drafts. See .env.example.');
 
 export class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
 const need = (ok, message, status = 400) => { if (!ok) throw new HttpError(status, message); };
@@ -75,7 +81,7 @@ function sendSlack(org, device, blocked) {
 
 // ---------- routes ----------
 export const routes = {
-  'GET /api/config': () => ({ plans: PLANS, trialDays: TRIAL_DAYS, testCheckout: billing.demoBilling, storeUrl: process.env.EXTENSION_STORE_URL || null }),
+  'GET /api/config': () => ({ plans: PLANS, trialDays: TRIAL_DAYS, testCheckout: billing.demoBilling, storeUrl: process.env.EXTENSION_STORE_URL || null, legal }),
 
   async 'POST /api/signup'({ body, ip, res }) {
     need(allowed(`signup:${ip}`, 10, 3_600_000), 'Too many attempts. Try again in an hour.', 429);
