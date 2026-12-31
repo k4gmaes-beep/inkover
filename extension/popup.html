@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Inkover</title>
+<style>
+  body{width:300px;margin:0;padding:18px;font:15px/1.45 system-ui,sans-serif;color:#101413;background:#fff}
+  h1{font-size:18px;margin:0 0 8px} p{margin:0 0 12px} [hidden]{display:none!important}
+  label{display:block;font-weight:600;margin-bottom:4px}
+  input{width:100%;box-sizing:border-box;font:inherit;padding:9px;border:2px solid #101413;border-radius:3px;margin-bottom:10px}
+  button{font:600 15px system-ui,sans-serif;padding:10px 14px;border:0;border-radius:3px;background:#101413;color:#fff;cursor:pointer}
+  :focus-visible{outline:3px solid #f2c200;outline-offset:2px}
+  .note{border-top:1px solid #c9cfcc;padding-top:12px;margin:14px 0 0;color:#4a5350;font-size:13.5px}
+  #error{color:#b3261e}
+</style>
+<form id="join" hidden>
+  <h1>Turn on Inkover</h1>
+  <label for="name">Your name</label>
+  <input id="name" name="name" required maxlength="80" autocomplete="name">
+  <p id="error" role="alert" hidden></p>
+  <button>Turn on</button>
+</form>
+<section id="on" hidden>
+  <h1 id="state"></h1>
+  <p id="detail"></p>
+</section>
+<p class="note">Your text is checked on this computer and is never sent to Inkover. Your admin sees which AI tools you open and the type of detail caught, never what you wrote.</p>
+<script src="popup.js"></script>
+</html>

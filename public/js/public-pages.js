@@ -1,0 +1,173 @@
+import { $, $$, api, date, demoView, html, money, mountDemo, onClick, onSubmit, TOOLS } from './lib.js';
+
+const DEMO_POLICY = globalThis.InkoverDetect.DEFAULT_POLICY;
+
+export const shell = (me, main) => html`
+  <header class="top"><div class="wrap">
+    <a class="logo" href="/"><span>Ink</span>over</a>
+    <nav aria-label="Main">
+      <a href="/pricing">Pricing</a>
+      ${me ? html`<a class="btn" href="/app">Dashboard</a>` : html`<a href="/login">Log in</a><a class="btn main wide" href="/signup">Start free trial</a>`}
+    </nav>
+  </div></header>
+  <main id="main">${main}</main>
+  <footer><div class="wrap small muted">Inkover checks text in the browser. What your team writes is never sent to us.</div></footer>`;
+
+const FEATURES = {
+  starter: ['Up to 10 people', 'All 16 AI tools watched', 'Block, ask or remove, per type of data', 'Your own protected terms', 'AI policy and evidence report', '30 days of history'],
+  team: ['Up to 50 people', 'Everything in Starter', 'Slack alert when something is blocked', 'CSV export for auditors', 'One year of history'],
+};
+
+export function plansView({ plans }, me, interval = 'year') {
+  const live = me?.plan.active && me.plan.state !== 'trial';
+  return html`
+    <fieldset class="segment"><legend class="skip">Billing period</legend>
+      ${[['month', 'Monthly'], ['year', 'Yearly']].map(([v, l]) => html`<label><input type="radio" name="interval" value="${v}" ${v === interval ? html`checked` : ''}><span>${l}</span></label>`)}
+    </fieldset>
+    <p class="error" id="plan-error" role="alert"></p>
+    <div class="plans">${Object.entries(plans).map(([key, p]) => {
+      const current = live && me.plan.plan === key && me.billing.interval === interval;
+      return html`<section class="plan ${key === 'starter' ? 'pick' : ''}" aria-labelledby="plan-${key}">
+        <h2 id="plan-${key}">${p.name}</h2>
+        <div class="price">${money(p[interval])}<small> per ${interval}</small></div>
+        <p class="muted">${interval === 'year'
+          ? `${money(p.month * 12 - p.year)} less than paying ${money(p.month)} a month.`
+          : `Or ${money(p.year)} a year, which saves ${money(p.month * 12 - p.year)}.`}</p>
+        <ul>${FEATURES[key].map((f) => html`<li>${f}</li>`)}</ul>
+        ${me
+          ? html`<button class="${key === 'starter' ? 'main' : ''}" data-plan="${key}" ${current ? html`disabled` : ''}>${current ? 'Your current plan' : live ? `Switch to ${p.name}, ${interval === 'year' ? 'yearly' : 'monthly'}` : `Choose ${p.name}`}</button>`
+          : html`<a class="btn ${key === 'starter' ? 'main' : ''}" href="/signup">Start 7-day free trial</a>`}
+      </section>`;
+    })}</div>`;
+}
+/** Mounts the plan picker into `el`, re-rendering when the period changes. */
+export function mountPlans(el, config, me, interval = me?.billing.interval || 'year') {
+  el.innerHTML = plansView(config, me, interval);
+  $$('input[name=interval]', el).forEach((i) => i.addEventListener('change', () => {
+    mountPlans(el, config, me, i.value);
+    $(`input[value=${i.value}]`, el).focus();
+  }));
+  $$('[data-plan]', el).forEach((b) => onClick(b, async () => {
+    const live = me.plan.active && me.plan.state !== 'trial';
+    const p = config.plans[b.dataset.plan];
+    if (live && !config.testCheckout && !confirm(`Switch to ${p.name} at ${money(p[interval])} per ${interval}? Your saved card is charged the difference now.`)) return;
+    try { location.href = (await api('POST', '/billing/checkout', { plan: b.dataset.plan, interval })).url; } catch (err) { $('#plan-error', el).textContent = err.message; }
+  }));
+}
+
+export function landing({ me, config, root }) {
+  root.innerHTML = shell(me, html`
+    <div class="wrap hero">
+      <h1>Keep <mark>client data</mark> out of ChatGPT</h1>
+      <p class="lead">Inkover is a browser extension for small teams. It spots passwords, card numbers and client details as someone pastes them into an AI tool, and inks them out before they get there.</p>
+      <div class="actions"><a class="btn main" href="${me ? '/app' : '/signup'}">${me ? 'Open your dashboard' : 'Start 7-day free trial'}</a><span class="muted">No card needed. Set up in about five minutes.</span></div>
+      ${demoView()}
+      <p class="small muted">Edit the text on the left. This runs in your browser and nothing you type here is sent anywhere.</p>
+    </div>
+    <section class="band"><div class="wrap split">
+      <h2>From first install to an answer for your clients</h2>
+      <ol class="steps">
+        <li><h3>Share one link with your team</h3><p>Each person adds the extension to Chrome or Edge and types their name. There is nothing to install on a server.</p></li>
+        <li><h3>See which AI tools people really use</h3><p>${Object.keys(TOOLS).length} tools are recognised, from ChatGPT to DeepSeek. Approve the ones you trust and block the rest.</p></li>
+        <li><h3>Let the extension catch mistakes</h3><p>You choose what happens for each type of data: block it, ask the person, or swap it for a placeholder so the AI can still help.</p></li>
+        <li><h3>Hand over the evidence</h3><p>When a client or insurer asks how you control AI use, print a report with your policy, approved tools and what was caught.</p></li>
+      </ol>
+    </div></section>
+    <section class="band"><div class="wrap">
+      <h2>What you can see, and what you can’t</h2>
+      <p>Your team will ask, so here is the full answer. The same note is in the extension.</p>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">Stays on the person’s computer</th><th scope="col">Shows in your dashboard</th></tr></thead>
+        <tbody>
+          <tr><td>Every prompt they write</td><td>Which AI tools they opened</td></tr>
+          <tr><td>The password, card or name that was caught</td><td>The type of data, such as “card number”, and how many</td></tr>
+          <tr><td>The AI’s answers</td><td>Whether it was blocked, removed or sent anyway</td></tr>
+        </tbody>
+      </table></div>
+    </div></section>
+    <section class="band"><div class="wrap">
+      <h2>One price for the whole team</h2>
+      <p>Try everything free for 7 days, then pick a plan.</p>
+      <div id="plans"></div>
+    </div></section>`);
+  mountDemo(() => DEMO_POLICY);
+  mountPlans($('#plans'), config, me);
+}
+
+export function pricing({ me, config, root }) {
+  root.innerHTML = shell(me, html`
+    <div class="wrap app">
+      <h1>One price for the whole team</h1>
+      <p>${me ? 'Billing starts today when you choose a plan. Cancel whenever you like and keep access until the period ends.' : 'Try everything free for 7 days with no card. Cancel whenever you like.'}</p>
+      <div id="plans"></div>
+      <section class="band split">
+        <h2>Before you buy</h2>
+        <div>
+          <h3>What happens when the trial ends?</h3><p>Protection pauses and the extension shows OFF, so nobody thinks they are covered when they are not. Your settings are kept.</p>
+          <h3>What doesn’t it cover?</h3><p>Desktop and phone apps, browsers without the extension, and the contents of uploaded files. You can block file uploads altogether.</p>
+          <h3>More than 50 people?</h3><p>Inkover is built for small teams, and Team stops at 50. You would be better served by an enterprise data protection product.</p>
+        </div>
+      </section>
+    </div>`);
+  mountPlans($('#plans'), config, me);
+}
+
+export function signup({ root, go }) {
+  root.innerHTML = shell(null, html`<div class="narrow">
+    <h1>Start your free trial</h1><p>Seven days, every feature, no card.</p>
+    <form>
+      <div class="field"><label for="company">Company name</label><input id="company" name="company" required maxlength="80" autocomplete="organization"></div>
+      <div class="field"><label for="email">Work email</label><input id="email" name="email" type="email" required autocomplete="email"></div>
+      <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" required minlength="10" autocomplete="new-password" aria-describedby="pw"><span id="pw" class="small muted">At least 10 characters.</span></div>
+      <p class="error" role="alert"></p>
+      <button class="main">Create account</button>
+    </form>
+    <p class="small actions">Already have an account? <a href="/login">Log in</a></p></div>`);
+  onSubmit($('form'), async (f) => { await api('POST', '/signup', Object.fromEntries(f)); go('/onboarding'); });
+}
+export function login({ root, go }) {
+  root.innerHTML = shell(null, html`<div class="narrow">
+    <h1>Log in</h1>
+    <form>
+      <div class="field"><label for="email">Work email</label><input id="email" name="email" type="email" required autocomplete="email"></div>
+      <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" required autocomplete="current-password"></div>
+      <p class="error" role="alert"></p>
+      <button class="main">Log in</button>
+    </form>
+    <p class="small actions">New here? <a href="/signup">Start a free trial</a></p></div>`);
+  onSubmit($('form'), async (f) => { await api('POST', '/login', Object.fromEntries(f)); go('/app'); });
+}
+
+export const installSteps = (joinCode) => html`<ol>
+  <li><a href="/join/${joinCode}/inkover-extension.zip" download>Download the extension</a> and unzip it somewhere permanent.</li>
+  <li>Open <code>chrome://extensions</code> (or <code>edge://extensions</code>) and turn on <strong>Developer mode</strong>.</li>
+  <li>Choose <strong>Load unpacked</strong> and pick the <code>inkover-extension</code> folder.</li>
+  <li>Click the Inkover icon in the toolbar, type your name and turn it on. Reload any AI tabs you already had open.</li>
+</ol>`;
+
+export async function join({ root, me, params }) {
+  let company;
+  try { ({ company } = await api('GET', `/join/${params[0]}`)); } catch (err) {
+    root.innerHTML = shell(me, html`<div class="narrow"><h1>This invite didn’t work</h1><p>${err.message}</p></div>`);
+    return;
+  }
+  root.innerHTML = shell(me, html`<div class="medium">
+    <h1>${company} uses Inkover</h1>
+    <p>It stops passwords and client details from being pasted into AI tools by accident. Setting it up takes a couple of minutes.</p>
+    ${installSteps(params[0])}
+    <h2>What your company can see</h2>
+    <p>Which AI tools you open, and the type of detail that was caught, such as “card number”. Your prompts, the AI’s answers and the details themselves never leave your computer.</p></div>`);
+}
+
+export function checkoutTest({ root, me, config, go }) {
+  const q = new URLSearchParams(location.search);
+  const [plan, interval] = [q.get('plan'), q.get('interval')];
+  const p = config.plans[plan];
+  if (!config.testCheckout || !p || !['month', 'year'].includes(interval)) return go('/pricing');
+  root.innerHTML = shell(me, html`<div class="narrow">
+    <p><mark>Test checkout. No card is charged.</mark></p>
+    <h1>${p.name}, ${money(p[interval])} per ${interval}</h1>
+    <p>This stands in for Stripe while <code>STRIPE_SECRET_KEY</code> is empty. Renews ${date(Date.now() + (interval === 'year' ? 365 : 30) * 864e5)}.</p>
+    <div class="actions"><button class="main" id="pay">Complete test purchase</button><a href="/pricing">Go back</a></div></div>`);
+  onClick($('#pay'), async () => { await api('POST', '/billing/test-activate', { plan, interval }); go('/app/billing?changed=1'); });
+}
