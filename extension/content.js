@@ -1,10 +1,10 @@
 /*
  * Runs on AI sites. Text is checked here, inside the page, and is never
- * sent to Inkover. Only { tool, action, category counts } is reported.
+ * sent to Blotward. Only { tool, action, category counts } is reported.
  */
 (() => {
-  const { decide, typeNames } = globalThis.InkoverDetect;
-  const { TOOLS, forHost } = globalThis.InkoverTools;
+  const { decide, typeNames } = globalThis.BlotwardDetect;
+  const { TOOLS, forHost } = globalThis.BlotwardTools;
   const tool = forHost(location.hostname);
   if (!tool) return;
 
@@ -17,7 +17,7 @@
     chrome.runtime.sendMessage({ type: 'event', event: { tool, kind, action, counts } }).catch(() => {});
 
   // ---------- on-page UI (shadow DOM so site styles cannot leak in) ----------
-  const host = document.createElement('inkover-ui');
+  const host = document.createElement('blotward-ui');
   const root = host.attachShadow({ mode: 'closed' });
   const style = document.createElement('style');
   style.textContent = `

@@ -8,7 +8,7 @@ const API = process.env.EMAIL_API_BASE || 'https://api.resend.com';
 const APP_URL = (process.env.APP_URL || '').replace(/\/$/, '');
 const production = process.env.NODE_ENV === 'production';
 
-if (KEY && !FROM) throw new Error('Set EMAIL_FROM, for example "Inkover <hello@your-domain>".');
+if (KEY && !FROM) throw new Error('Set EMAIL_FROM, for example "Blotward <hello@your-domain>".');
 if (!KEY && production) console.warn('EMAIL_API_KEY is not set: password resets and trial reminders will not be sent.');
 
 export const emailReady = !!KEY || !production;
@@ -38,14 +38,14 @@ async function send(to, { subject, lines, button, link, after = [] }) {
 // Anyone can type any address at signup, so nothing else they typed (such as a
 // company name) is repeated in these messages. That keeps them useless for spam.
 export const sendVerify = (to, token) => send(to, {
-  subject: 'Confirm your email for Inkover',
-  lines: ['Confirm this address so we can reach you about your Inkover account. The link works for 3 days.'],
+  subject: 'Confirm your email for Blotward',
+  lines: ['Confirm this address so we can reach you about your Blotward account. The link works for 3 days.'],
   button: 'Confirm email',
   link: `${APP_URL}/verify#${token}`,
-  after: ['If you didn’t sign up for Inkover, ignore this email and you won’t get trial emails from us.'],
+  after: ['If you didn’t sign up for Blotward, ignore this email and you won’t get trial emails from us.'],
 });
 export const sendReset = (to, token) => send(to, {
-  subject: 'Reset your Inkover password',
+  subject: 'Reset your Blotward password',
   lines: ['Use this link to choose a new password. It works once, for the next hour.'],
   button: 'Choose a new password',
   link: `${APP_URL}/reset#${token}`, // after the #, so it never reaches server logs
@@ -55,17 +55,17 @@ export const sendReset = (to, token) => send(to, {
 const activity = ({ people, caught }) => {
   const connected = `${people} ${people === 1 ? 'person has' : 'people have'} the extension`;
   if (!people) return 'Nobody on your team has added the extension yet. It takes a couple of minutes, from the People page.';
-  return caught ? `So far, ${connected}, and Inkover has stopped ${caught} ${caught === 1 ? 'leak' : 'leaks'}.` : `So far, ${connected}.`;
+  return caught ? `So far, ${connected}, and Blotward has stopped ${caught} ${caught === 1 ? 'leak' : 'leaks'}.` : `So far, ${connected}.`;
 };
 export const sendTrialEnding = (to, { daysLeft, ...stats }) => send(to, {
-  subject: daysLeft === 1 ? 'Your Inkover trial ends within a day' : `Your Inkover trial ends in ${daysLeft} days`,
+  subject: daysLeft === 1 ? 'Your Blotward trial ends within a day' : `Your Blotward trial ends in ${daysLeft} days`,
   lines: [activity(stats), 'When the trial ends, protection pauses and the extension shows OFF. To keep it on, choose a plan: from $30 a month, or $160 a year.'],
   button: 'Choose a plan',
   link: `${APP_URL}/app/billing`,
   after: ['If you do nothing, you won’t be charged.'],
 });
 export const sendTrialEnded = (to, stats) => send(to, {
-  subject: 'Your Inkover trial has ended',
+  subject: 'Your Blotward trial has ended',
   lines: ['Protection is paused, so nothing is being checked in your team’s AI tools right now.', stats.people ? activity(stats) : 'Your rules are saved.', 'Choose a plan to turn protection back on. Everything stays as you left it.'],
   button: 'Choose a plan',
   link: `${APP_URL}/app/billing`,

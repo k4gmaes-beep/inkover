@@ -1,17 +1,17 @@
 import { $, $$, api, date, demoView, html, money, mountDemo, onClick, onSubmit, say, TOOLS } from './lib.js';
 
-const DEMO_POLICY = globalThis.InkoverDetect.DEFAULT_POLICY;
+const DEMO_POLICY = globalThis.BlotwardDetect.DEFAULT_POLICY;
 
 export const shell = (me, main) => html`
   <header class="top"><div class="wrap">
-    <a class="logo" href="/"><span>Ink</span>over</a>
+    <a class="logo" href="/"><span>Blot</span>ward</a>
     <nav aria-label="Main">
       <a href="/pricing">Pricing</a>
       ${me ? html`<a class="btn" href="/app">Dashboard</a>` : html`<a href="/login">Log in</a><a class="btn main wide" href="/signup">Start free trial</a>`}
     </nav>
   </div></header>
   <main id="main">${main}</main>
-  <footer><div class="wrap small muted">Inkover checks text in the browser. What your team writes is never sent to us. <a href="/privacy">Privacy</a> <a href="/terms">Terms</a></div></footer>`;
+  <footer><div class="wrap small muted">Blotward checks text in the browser. What your team writes is never sent to us. <a href="/privacy">Privacy</a> <a href="/terms">Terms</a></div></footer>`;
 
 const FEATURES = {
   starter: ['Up to 10 people', 'All 16 AI tools watched', 'Block, ask or remove, per type of data', 'Your own protected terms', 'AI policy and evidence report', '30 days of history'],
@@ -59,7 +59,7 @@ export function landing({ me, config, root }) {
   root.innerHTML = shell(me, html`
     <div class="wrap hero">
       <h1>Keep <mark>client data</mark> out of ChatGPT</h1>
-      <p class="lead">Inkover is a browser extension for small teams. It spots passwords, card numbers and client details as someone pastes them into an AI tool, and inks them out before they get there.</p>
+      <p class="lead">Blotward is a browser extension for small teams. It spots passwords, card numbers and client details as someone pastes them into an AI tool, and blots them out before they get there.</p>
       <div class="actions"><a class="btn main" href="${me ? '/app' : '/signup'}">${me ? 'Open your dashboard' : 'Start 7-day free trial'}</a><span class="muted">No card needed. Set up in about five minutes.</span></div>
       ${demoView()}
       <p class="small muted">Edit the text on the left. This runs in your browser and nothing you type here is sent anywhere.</p>
@@ -77,7 +77,7 @@ export function landing({ me, config, root }) {
       <h2>What you can see, and what you can’t</h2>
       <p>Your team will ask, so here is the full answer. The same note is in the extension.</p>
       <div class="scroll"><table>
-        <thead><tr><th scope="col">Never sent to Inkover or shown to you</th><th scope="col">Shows in your dashboard</th></tr></thead>
+        <thead><tr><th scope="col">Never sent to Blotward or shown to you</th><th scope="col">Shows in your dashboard</th></tr></thead>
         <tbody>
           <tr><td>Every prompt they write</td><td>Which AI tools they opened</td></tr>
           <tr><td>The password, card or name that was caught</td><td>The type of data, such as “card number”, and how many</td></tr>
@@ -105,7 +105,7 @@ export function pricing({ me, config, root }) {
         <div>
           <h3>What happens when the trial ends?</h3><p>Protection pauses and the extension shows OFF, so nobody thinks they are covered when they are not. Your settings are kept.</p>
           <h3>What doesn’t it cover?</h3><p>Desktop and phone apps, browsers without the extension, and the contents of uploaded files. You can block file uploads altogether.</p>
-          <h3>More than 50 people?</h3><p>Inkover is built for small teams, and Team stops at 50. You would be better served by an enterprise data protection product.</p>
+          <h3>More than 50 people?</h3><p>Blotward is built for small teams, and Team stops at 50. You would be better served by an enterprise data protection product.</p>
         </div>
       </section>
     </div>`);
@@ -214,15 +214,15 @@ export function confirmEmail({ root, me, go }) {
 /** With a store listing, people add it in one click and type the code. Until then they load the zip. */
 export const installSteps = (joinCode, storeUrl) => (storeUrl
   ? html`<ol>
-    <li><a href="${storeUrl}" target="_blank" rel="noopener">Add Inkover from the Chrome Web Store</a>.</li>
-    <li>Click the Inkover icon in the toolbar and enter this invite code: <strong class="code">${joinCode}</strong></li>
+    <li><a href="${storeUrl}" target="_blank" rel="noopener">Add Blotward from the Chrome Web Store</a>.</li>
+    <li>Click the Blotward icon in the toolbar and enter this invite code: <strong class="code">${joinCode}</strong></li>
     <li>Type your name and turn it on. Reload any AI tabs you already had open.</li>
   </ol>`
   : html`<ol>
-    <li><a href="/join/${joinCode}/inkover-extension.zip" download>Download the extension</a> and unzip it somewhere permanent.</li>
+    <li><a href="/join/${joinCode}/blotward-extension.zip" download>Download the extension</a> and unzip it somewhere permanent.</li>
     <li>Open <code>chrome://extensions</code> (or <code>edge://extensions</code>) and turn on <strong>Developer mode</strong>.</li>
-    <li>Choose <strong>Load unpacked</strong> and pick the <code>inkover-extension</code> folder.</li>
-    <li>Click the Inkover icon in the toolbar, type your name and turn it on. Reload any AI tabs you already had open.</li>
+    <li>Choose <strong>Load unpacked</strong> and pick the <code>blotward-extension</code> folder.</li>
+    <li>Click the Blotward icon in the toolbar, type your name and turn it on. Reload any AI tabs you already had open.</li>
   </ol>`);
 
 export async function join({ root, me, config, params }) {
@@ -232,11 +232,11 @@ export async function join({ root, me, config, params }) {
     return;
   }
   root.innerHTML = shell(me, html`<div class="medium">
-    <h1>${company} uses Inkover</h1>
+    <h1>${company} uses Blotward</h1>
     <p>It stops passwords and client details from being pasted into AI tools by accident. Setting it up takes a couple of minutes.</p>
     ${installSteps(params[0], config.storeUrl)}
     <h2>What your company can see</h2>
-    <p>Which AI tools you open, and the type of detail that was caught, such as “card number”. Your prompts, the AI’s answers and the details themselves are checked on your computer and never sent to Inkover or your company. <a href="/privacy">Full privacy policy</a></p></div>`);
+    <p>Which AI tools you open, and the type of detail that was caught, such as “card number”. Your prompts, the AI’s answers and the details themselves are checked on your computer and never sent to Blotward or your company. <a href="/privacy">Full privacy policy</a></p></div>`);
 }
 
 export function checkoutTest({ root, me, config, go }) {

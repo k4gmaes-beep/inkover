@@ -4,7 +4,7 @@ import * as app from './app-pages.js';
 import * as legal from './legal.js';
 
 const ROUTES = [
-  [/^\/$/, pub.landing, 'Inkover: keep client data out of AI tools'],
+  [/^\/$/, pub.landing, 'Blotward: keep client data out of AI tools'],
   [/^\/pricing$/, pub.pricing, 'Pricing'],
   [/^\/signup$/, pub.signup, 'Start your free trial'],
   [/^\/login$/, pub.login, 'Log in'],
@@ -14,7 +14,7 @@ const ROUTES = [
   [/^\/terms$/, legal.terms, 'Terms of service'],
   [/^\/verify$/, pub.verify, 'Confirm your email'],
   [/^\/confirm-email$/, pub.confirmEmail, 'Confirm your email', 'account'],
-  [/^\/join\/([A-Z0-9]+)$/, pub.join, 'Set up Inkover'],
+  [/^\/join\/([A-Z0-9]+)$/, pub.join, 'Set up Blotward'],
   [/^\/checkout-test$/, pub.checkoutTest, 'Test checkout', 'account'],
   [/^\/onboarding$/, app.onboarding, 'Set up', 'account'],
   [/^\/app$/, app.activity, 'Activity', 'paid'],
@@ -42,7 +42,7 @@ async function show() {
     if (guard && !me) return go('/login');
     if (me && ['/login', '/signup'].includes(path)) return go('/app');
     if (guard === 'paid' && me.plan.active && !me.onboarded) return go('/onboarding');
-    document.title = title.startsWith('Inkover') ? title : `${title} · Inkover`;
+    document.title = title.startsWith('Blotward') ? title : `${title} · Blotward`;
     const ctx = { root, me, config, path, go, params: re.exec(path).slice(1) };
     await (guard === 'paid' && !me.plan.active ? app.paywall : view)(ctx);
     scrollTo(0, 0);

@@ -151,5 +151,5 @@
     return { action, findings, counts, redacted, parts };
   }
 
-  globalThis.InkoverDetect = { CATEGORIES, ACTIONS, DEFAULT_POLICY, scan, redact, decide, typeNames };
+  globalThis.BlotwardDetect = { CATEGORIES, ACTIONS, DEFAULT_POLICY, scan, redact, decide, typeNames };
 })();

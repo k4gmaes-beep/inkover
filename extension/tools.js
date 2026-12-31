@@ -1,4 +1,4 @@
-/* AI tools Inkover watches. Used by the extension, its generated manifest and the dashboard. */
+/* AI tools Blotward watches. Used by the extension, its generated manifest and the dashboard. */
 (() => {
   const TOOLS = {
     chatgpt: { name: 'ChatGPT', hosts: ['chatgpt.com', 'chat.openai.com'] },
@@ -19,5 +19,5 @@
     v0: { name: 'v0', hosts: ['v0.app', 'v0.dev'] },
   };
   const byHost = Object.fromEntries(Object.entries(TOOLS).flatMap(([key, t]) => t.hosts.map((h) => [h, key])));
-  globalThis.InkoverTools = { TOOLS, forHost: (host) => byHost[host] || null };
+  globalThis.BlotwardTools = { TOOLS, forHost: (host) => byHost[host] || null };
 })();

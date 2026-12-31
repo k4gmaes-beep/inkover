@@ -53,8 +53,8 @@ export function ago(ms) {
 }
 export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-export const { CATEGORIES, decide, typeNames } = globalThis.InkoverDetect;
-export const { TOOLS } = globalThis.InkoverTools;
+export const { CATEGORIES, decide, typeNames } = globalThis.BlotwardDetect;
+export const { TOOLS } = globalThis.BlotwardTools;
 export const ACTION_LABELS = { allow: 'Allow and log', redact: 'Remove automatically', warn: 'Ask the person first', block: 'Block' };
 
 export const SAMPLE = `Write a friendly reply to this customer:

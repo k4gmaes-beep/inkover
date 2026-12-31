@@ -67,7 +67,7 @@ function frame({ me, root, path }, title, body) {
   const trial = me.plan.state === 'trial';
   const sample = me.sample && html`<span>You’re looking at sample activity.</span><button class="link" id="clear-sample">Remove it</button>`;
   root.innerHTML = html`
-    <header class="top"><div class="wrap"><a class="logo" href="/app"><span>Ink</span>over</a><nav aria-label="Account"><span class="muted wide">${me.company}</span><button class="link" id="logout">Log out</button></nav></div></header>
+    <header class="top"><div class="wrap"><a class="logo" href="/app"><span>Blot</span>ward</a><nav aria-label="Account"><span class="muted wide">${me.company}</span><button class="link" id="logout">Log out</button></nav></div></header>
     <nav class="tabs" aria-label="Dashboard"><div class="wrap">${TABS.map(([href, l]) => html`<a href="${href}" ${path === href ? html`aria-current="page"` : ''}>${l}</a>`)}</div></nav>
     ${me.needsVerifying ? html`<div class="notice plain"><div class="wrap"><span>Please confirm ${me.email}.</span><a href="/confirm-email">Didn’t get the email?</a></div></div>` : ''}
     ${trial ? html`<div class="notice"><div class="wrap"><span>${plural(me.plan.daysLeft, 'day')} left in your free trial.</span><a href="/app/billing">Choose a plan</a>${sample}</div></div>` : ''}
@@ -87,7 +87,7 @@ export function paywall(ctx) {
 // ---------- activity ----------
 const RESULT = {
   block: (e, what) => (e.kind === 'visit' ? 'tried to open' : e.kind === 'file' ? 'was stopped from uploading a file to' : html`was stopped from sending <strong>${what}</strong> to`),
-  redact: (_e, what) => html`had <strong>${what}</strong> inked out in`,
+  redact: (_e, what) => html`had <strong>${what}</strong> blotted out in`,
   override: (_e, what) => html`was warned, and still sent <strong>${what}</strong> to`,
   allow: (e, what) => (e.kind === 'file' ? 'uploaded a file to' : html`sent <strong>${what}</strong> to`),
 };
@@ -181,7 +181,7 @@ export async function report(ctx) {
         ${[['Connected browsers', me.seatsUsed], ['AI tools seen in use', tools.filter((t) => t.people).length], ['Blocked', count('block')], ['Details removed automatically or on request', count('redact')], ['Sent after a warning', count('override')]].map(([l, n]) => html`<tr><th scope="row">${l}</th><td>${n}</td></tr>`)}
       </tbody></table></section>
       <section><h3>Common questionnaire answers</h3><dl>
-        <dt>Do you know which AI tools staff use?</dt><dd>Yes, for browsers with the Inkover extension. It records which of ${Object.keys(TOOLS).length} recognised AI websites each person opens.</dd>
+        <dt>Do you know which AI tools staff use?</dt><dd>Yes, for browsers with the Blotward extension. It records which of ${Object.keys(TOOLS).length} recognised AI websites each person opens.</dd>
         <dt>How do you prevent client data from being entered into AI tools?</dt><dd>Pasted and typed text is checked in the browser before it is sent. ${by('block').length ? `Blocked: ${listText(by('block'))}. ` : ''}${by('redact').length ? `Replaced with placeholders: ${listText(by('redact'))}. ` : ''}${by('warn').length ? `Requires confirmation: ${listText(by('warn'))}.` : ''}</dd>
         <dt>Does the control itself expose client data?</dt><dd>No. Text is checked on the person’s computer. Only the tool, the type of data, a count and the action are recorded.</dd>
         <dt>What are the known limits?</dt><dd>Pattern matching cannot find every sensitive detail. Desktop and mobile apps, browsers without the extension, and the contents of uploaded files are not covered.</dd>

@@ -8,10 +8,10 @@ const FILES = ['detect.js', 'tools.js', 'content.js', 'background.js', 'popup.ht
 /** Leave out `joinCode` for the Chrome Web Store copy: people then type it in the popup. */
 export function extensionFiles({ appUrl, joinCode = null }) {
   const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)));
-  const matches = Object.values(globalThis.InkoverTools.TOOLS).flatMap((t) => t.hosts).map((h) => `https://${h}/*`);
+  const matches = Object.values(globalThis.BlotwardTools.TOOLS).flatMap((t) => t.hosts).map((h) => `https://${h}/*`);
   const manifest = {
     manifest_version: 3,
-    name: 'Inkover',
+    name: 'Blotward',
     version,
     description: 'Keeps customer data and passwords out of AI tools. Checks happen on your computer.',
     minimum_chrome_version: '116',
@@ -19,7 +19,7 @@ export function extensionFiles({ appUrl, joinCode = null }) {
     permissions: ['storage', 'alarms'],
     host_permissions: [`${new URL(appUrl).protocol}//${new URL(appUrl).hostname}/*`],
     background: { service_worker: 'background.js' },
-    action: { default_popup: 'popup.html', default_title: 'Inkover' },
+    action: { default_popup: 'popup.html', default_title: 'Blotward' },
     content_scripts: [{ matches, js: ['detect.js', 'tools.js', 'content.js'], run_at: 'document_start' }],
   };
   return {

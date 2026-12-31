@@ -50,7 +50,8 @@ try {
   await page.waitForSelector('text=at $160 per year');
   await page.click('.tabs >> text=People'); await page.waitForSelector('#link');
   const link = await page.inputValue('#link');
-  await page.click('#clear-sample'); await page.waitForSelector('text=0 people of 10');
+  // This reloads the page, and the text can already be there before it does.
+  await Promise.all([page.waitForEvent('load'), page.click('#clear-sample')]); await page.waitForSelector('text=0 people of 10');
 
   // ---- confirm the address from the email printed at signup ----
   await page.goto(`${BASE}/app`); await page.click('text=Didn’t get the email?'); await page.waitForSelector('text=Send again');
@@ -73,9 +74,9 @@ try {
 
   // ---- extension ----
   const zip = join(tmp, 'x.zip');
-  writeFileSync(zip, Buffer.from(await (await fetch(`${link}/inkover-extension.zip`)).arrayBuffer()));
+  writeFileSync(zip, Buffer.from(await (await fetch(`${link}/blotward-extension.zip`)).arrayBuffer()));
   execFileSync('unzip', ['-q', zip, '-d', tmp]);
-  const ext = join(tmp, 'inkover-extension');
+  const ext = join(tmp, 'blotward-extension');
   ctx = await chromium.launchPersistentContext(join(tmp, 'profile'), { channel: 'chromium', headless: true, viewport: { width: 900, height: 620 }, args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`] });
   await ctx.route(/^https:\/\/(chatgpt\.com|chat\.deepseek\.com)\//, (r) => r.fulfill({ contentType: 'text/html', body: `<!doctype html><title>AI</title><body><h1>Stand-in AI page</h1>
     <form><div id="ed" contenteditable="true" style="border:1px solid;min-height:60px;white-space:pre-wrap"></div><textarea id="ta"></textarea><input type="file" id="f"><button type="submit" aria-label="Send prompt">Send</button></form><pre id="sent"></pre>
@@ -117,7 +118,7 @@ try {
   const feed = await page.textContent('.feed'); assert.ok(!/4242|falcon|dana/i.test(feed)); assert.match(feed, /still sent protected company terms to/); console.log(feed.replace(/\s+/g, ' '));
   await page.click('fieldset:has-text("Decision for ChatGPT") >> text=Block'); await page.waitForSelector('text=Saved.');
   await popup.reload(); await ai.waitForTimeout(500);
-  assert.ok(await ai.evaluate(() => document.elementFromPoint(20, 20).localName === 'inkover-ui'), 'blocked tool is covered');
+  assert.ok(await ai.evaluate(() => document.elementFromPoint(20, 20).localName === 'blotward-ui'), 'blocked tool is covered');
 
   // ---- Chrome Web Store copy: no code built in ----
   const { extensionFiles } = await import('../server/extension.js');

@@ -9,5 +9,5 @@ if (!appUrl.startsWith('https://')) {
   process.exit(1);
 }
 mkdirSync('dist', { recursive: true });
-writeFileSync('dist/inkover-store.zip', zip(extensionFiles({ appUrl })));
-console.log(`Wrote dist/inkover-store.zip for ${appUrl}`);
+writeFileSync('dist/blotward-store.zip', zip(extensionFiles({ appUrl })));
+console.log(`Wrote dist/blotward-store.zip for ${appUrl}`);

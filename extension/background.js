@@ -13,7 +13,7 @@ async function call(path, body) {
     body: body && JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(data.error || 'Could not reach Inkover.'), { status: res.status });
+  if (!res.ok) throw Object.assign(new Error(data.error || 'Could not reach Blotward.'), { status: res.status });
   return data;
 }
 

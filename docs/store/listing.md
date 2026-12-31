@@ -6,20 +6,20 @@ Copy each block into the field named above it. Replace `YOUR-DOMAIN` first. Chec
 
 - [ ] The app is live at an `https://` address, on a server with an encrypted disk. Google requires user data to be encrypted in transit and at rest.
 - [ ] A lawyer has reviewed the privacy policy, and it no longer says "Draft".
-- [ ] You have checked that the name "Inkover" is free to use.
+- [ ] You have checked that the name "Blotward" is free to use.
 - [ ] You have tried the extension yourself on ChatGPT and any other site you plan to mention.
-- [ ] `APP_URL=https://YOUR-DOMAIN npm run build:store` has made `dist/inkover-store.zip`. Raise `version` in `package.json` before every later upload.
+- [ ] `APP_URL=https://YOUR-DOMAIN npm run build:store` has made `dist/blotward-store.zip`. Raise `version` in `package.json` before every later upload.
 
 ## Store listing tab
 
-**Name** and **summary** come from the extension itself: "Inkover" and "Keeps customer data and passwords out of AI tools. Checks happen on your computer."
+**Name** and **summary** come from the extension itself: "Blotward" and "Keeps customer data and passwords out of AI tools. Checks happen on your computer."
 
 **Description**
 
 ```
-Inkover helps small teams keep passwords, card numbers and client details out of AI chat tools.
+Blotward helps small teams keep passwords, card numbers and client details out of AI chat tools.
 
-It works on 16 AI sites, including ChatGPT, Claude and Gemini. When someone pastes or types something sensitive, Inkover catches it before it is sent. Depending on your company's rules it will block it, ask first, or replace it with a placeholder such as [EMAIL_1] so the AI can still help.
+It works on 16 AI sites, including ChatGPT, Claude and Gemini. When someone pastes or types something sensitive, Blotward catches it before it is sent. Depending on your company's rules it will block it, ask first, or replace it with a placeholder such as [EMAIL_1] so the AI can still help.
 
 WHAT IT LOOKS FOR
 • Passwords, API keys and database logins
@@ -29,19 +29,19 @@ WHAT IT LOOKS FOR
 • Your own terms, such as client names and project codenames
 
 YOU NEED A COMPANY ACCOUNT
-Inkover is a paid service for teams, with a 7-day free trial and no card needed. An administrator signs up at YOUR-DOMAIN and shares an invite code. The extension does nothing until you enter that code and agree.
+Blotward is a paid service for teams, with a 7-day free trial and no card needed. An administrator signs up at YOUR-DOMAIN and shares an invite code. The extension does nothing until you enter that code and agree.
 
 WHAT IT READS, AND WHAT YOUR COMPANY SEES
-On supported AI sites, the extension reads what you paste, type and send. This happens on your computer. That text is never sent to Inkover.
+On supported AI sites, the extension reads what you paste, type and send. This happens on your computer. That text is never sent to Blotward.
 
 Your company's administrator sees your name, which supported AI sites you open and when, the type of detail caught and how many, whether it was blocked, removed or sent anyway, and that a file was chosen for upload. They never see what you wrote.
 
 It does not run on any other website and does not read your browsing history.
 
 GOOD TO KNOW
-Inkover lowers the risk of a leak but cannot catch everything. It does not cover desktop or phone apps, or the contents of uploaded files.
+Blotward lowers the risk of a leak but cannot catch everything. It does not cover desktop or phone apps, or the contents of uploaded files.
 
-Inkover is independent and is not affiliated with or endorsed by the makers of the AI tools it works with.
+Blotward is independent and is not affiliated with or endorsed by the makers of the AI tools it works with.
 ```
 
 | Field | Value |
@@ -111,7 +111,7 @@ Google calls this optional, but the extension does nothing without a code, so a 
 
 ```
 The extension needs a company invite code.
-1. Click the Inkover icon. Enter invite code: [REVIEW CODE]. Enter any name, tick "I agree to this", then choose Turn on.
+1. Click the Blotward icon. Enter invite code: [REVIEW CODE]. Enter any name, tick "I agree to this", then choose Turn on.
 2. Open https://gemini.google.com and paste: card 4242 4242 4242 4242
    A "Paste blocked" panel appears and the number does not reach the message box. This is a standard test number.
 3. Paste: mail dana@example.com

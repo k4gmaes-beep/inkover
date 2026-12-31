@@ -1,6 +1,7 @@
 # Render Blueprint. Steps: docs/hosting.md
 services:
   - type: web
+    # The product's first name. Keep it: a new name here would create a second, empty server.
     name: inkover
     runtime: node
     plan: 0.5c-512mb # $7 a month in December 2026. Disks need a paid plan

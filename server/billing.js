@@ -87,7 +87,7 @@ export async function checkout({ org, email, plan, interval, appUrl }) {
     customer: org.stripe_customer_id,
     customer_email: org.stripe_customer_id ? undefined : email,
     allow_promotion_codes: true,
-    line_items: { 0: { quantity: 1, price_data: { ...price, product_data: { name: `Inkover ${p.name}` } } } },
+    line_items: { 0: { quantity: 1, price_data: { ...price, product_data: { name: `Blotward ${p.name}` } } } },
     subscription_data: { metadata: { org_id: org.id, plan } },
     success_url: `${appUrl}/app/billing?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${appUrl}/pricing`,

@@ -87,11 +87,11 @@ async function api(req, res, path) {
 }
 
 function page(req, res, path) {
-  const zipFor = /^\/join\/([A-Z0-9]{10})\/inkover-extension\.zip$/.exec(path);
+  const zipFor = /^\/join\/([A-Z0-9]{10})\/blotward-extension\.zip$/.exec(path);
   if (zipFor) {
     if (!get('SELECT 1 AS x FROM orgs WHERE join_code = ?', zipFor[1])) throw new HttpError(404, 'This invite link is no longer valid.');
-    res.writeHead(200, { 'content-type': 'application/zip', 'content-disposition': 'attachment; filename="inkover-extension.zip"', 'cache-control': 'no-store' });
-    return res.end(zip(extensionFiles({ appUrl: APP_URL, joinCode: zipFor[1] }), 'inkover-extension'));
+    res.writeHead(200, { 'content-type': 'application/zip', 'content-disposition': 'attachment; filename="blotward-extension.zip"', 'cache-control': 'no-store' });
+    return res.end(zip(extensionFiles({ appUrl: APP_URL, joinCode: zipFor[1] }), 'blotward-extension'));
   }
   let file = SHARED[path] ? fileURLToPath(new URL(SHARED[path], import.meta.url)) : join(ROOT, normalize(path));
   const isAsset = !!extname(path);
@@ -135,7 +135,7 @@ if (production && process.env.DATABASE_PATH !== ':memory:') {
   setInterval(daily, 3_600_000).unref(); // checks hourly, saves once a day
 }
 server.listen(PORT, () => {
-  console.log(`Inkover is running at ${APP_URL}`);
+  console.log(`Blotward is running at ${APP_URL}`);
   if (demoBilling) console.log('No STRIPE_SECRET_KEY: checkout is simulated and no card is charged.');
 });
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { server.close(() => { db.close(); process.exit(0); }); server.closeIdleConnections(); });

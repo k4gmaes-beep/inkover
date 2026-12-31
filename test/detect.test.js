@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../extension/detect.js';
-const { scan, decide, DEFAULT_POLICY } = globalThis.InkoverDetect;
+const { scan, decide, DEFAULT_POLICY } = globalThis.BlotwardDetect;
 const types = (t, p) => scan(t, p).map((f) => f.type);
 // Assembled at runtime so secret scanners do not flag this file.
 const j = (...a) => a.join('');

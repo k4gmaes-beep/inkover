@@ -73,8 +73,8 @@ try {
     await web.goto(`${BASE}/frame`); await web.evaluate(() => document.fonts.load('800 60px Archivo')); await web.waitForTimeout(200);
     await web.screenshot({ path: join(OUT, file) }); await web.unroute(`${BASE}/frame`);
   };
-  await frame('5-consent.png', 1280, 800, `<div style="display:grid;grid-template-columns:1fr 400px;gap:70px;align-items:center;height:100%;padding:0 90px"><div><h1 style="font-size:54px;font-weight:800">Everyone sees what is recorded before they agree</h1><p style="font-size:21px">What people write is checked on their computer and never sent to Inkover.</p></div><img alt="" style="border:2px solid #101413;border-radius:4px;max-height:720px;justify-self:center" src="data:image/png;base64,${consent.toString('base64')}"></div>`);
-  await frame('promo-440x280.png', 440, 280, '<div style="background:#ffd93b;height:100%;display:grid;place-content:center"><div style="font-size:74px;font-weight:850;font-stretch:118%;line-height:1"><span style="background:#101413;color:#ffd93b;padding:.04em .2em .1em">Ink</span>over</div></div>');
+  await frame('5-consent.png', 1280, 800, `<div style="display:grid;grid-template-columns:1fr 400px;gap:70px;align-items:center;height:100%;padding:0 90px"><div><h1 style="font-size:54px;font-weight:800">Everyone sees what is recorded before they agree</h1><p style="font-size:21px">What people write is checked on their computer and never sent to Blotward.</p></div><img alt="" style="border:2px solid #101413;border-radius:4px;max-height:720px;justify-self:center" src="data:image/png;base64,${consent.toString('base64')}"></div>`);
+  await frame('promo-440x280.png', 440, 280, '<div style="background:#ffd93b;height:100%;display:grid;place-content:center"><div style="font-size:66px;font-weight:850;font-stretch:118%;line-height:1"><span style="background:#101413;color:#ffd93b;padding:.04em .2em .1em">Blot</span>ward</div></div>');
   console.log(`Wrote images to ${OUT}`);
 } finally { await ctx?.close(); server.kill(); }
 process.exit(0);

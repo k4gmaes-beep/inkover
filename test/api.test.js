@@ -36,7 +36,7 @@ const stripe = createServer(async (req, res) => {
 let app; let db;
 before(async () => {
   await new Promise((r) => stripe.listen(3908, r));
-  Object.assign(process.env, { PORT, TRUST_PROXY: '1', APP_URL: BASE, DATABASE_PATH: ':memory:', STRIPE_SECRET_KEY: 'sk_x', STRIPE_WEBHOOK_SECRET: 'whsec_x', STRIPE_API_BASE: 'http://localhost:3908', EMAIL_API_KEY: 're_x', EMAIL_FROM: 'Inkover <hi@example.com>', EMAIL_API_BASE: 'http://localhost:3908' });
+  Object.assign(process.env, { PORT, TRUST_PROXY: '1', APP_URL: BASE, DATABASE_PATH: ':memory:', STRIPE_SECRET_KEY: 'sk_x', STRIPE_WEBHOOK_SECRET: 'whsec_x', STRIPE_API_BASE: 'http://localhost:3908', EMAIL_API_KEY: 're_x', EMAIL_FROM: 'Blotward <hi@example.com>', EMAIL_API_BASE: 'http://localhost:3908' });
   ({ server: app } = await import('../server/index.js'));
   if (!app.listening) await new Promise((r) => app.once('listening', r));
   db = await import('../server/db.js');
@@ -239,9 +239,9 @@ test('trial emails go out once each, retry after failure, and skip paying compan
   mailDown = true; await sendReminders(later); mailDown = false;
   assert.deepEqual(mine(), []);
   await Promise.all([sendReminders(later), sendReminders(later)]);
-  assert.deepEqual(mine(), ['Your Inkover trial ends in 2 days']);
+  assert.deepEqual(mine(), ['Your Blotward trial ends in 2 days']);
   for (const d of [6.5, 7.1, 8]) await sendReminders(Date.now() + d * DAY);
-  assert.deepEqual(mine(), ['Your Inkover trial ends in 2 days', 'Your Inkover trial has ended']);
+  assert.deepEqual(mine(), ['Your Blotward trial ends in 2 days', 'Your Blotward trial has ended']);
   assert.equal(trialMail(), total + 2, 'nobody else was emailed');
   const old = await org(); verified(old); const seen = trialMail();
   await sendReminders(Date.now() + 30 * DAY);
@@ -287,11 +287,11 @@ test('sample data loads once and clears without touching real data', async () =>
 
 test('extension download is a valid zip; static files cannot escape public/', async () => {
   const c = await org();
-  const zip = Buffer.from(await (await fetch(`${BASE}/join/${c.joinCode}/inkover-extension.zip`)).arrayBuffer());
+  const zip = Buffer.from(await (await fetch(`${BASE}/join/${c.joinCode}/blotward-extension.zip`)).arrayBuffer());
   const file = join(mkdtempSync(join(tmpdir(), 'ink-')), 'x.zip');
   writeFileSync(file, zip);
   assert.match(execFileSync('unzip', ['-t', file]).toString(), /No errors/);
   for (const p of ['/..%2fpackage.json', '/..%2f..%2fserver%2findex.js', '/%2e%2e/package.json', '/%00.js', '/%E0%A4%A']) {
-    const r = await fetch(BASE + p); assert.ok(!(await r.text()).includes('"inkover"'), p); assert.notEqual(r.status, 500, p);
+    const r = await fetch(BASE + p); assert.ok(!(await r.text()).includes('"blotward"'), p); assert.notEqual(r.status, 500, p);
   }
 });

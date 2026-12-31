@@ -1,10 +1,12 @@
-# Putting Inkover online
+# Putting Blotward online
 
 This uses [Render](https://render.com). Everything happens in your browser, and Render handles the secure connection, encrypted disk and restarts. Prices and steps checked on 31 December 2026.
 
 **Cost:** about $7.25 a month (a $7 server and a 1 GB disk at $0.25), plus a domain name, usually $10–20 a year. Stripe also takes a fee from each sale.
 
 **Do steps 1–3 before inviting anyone.** The web address is built into the extension, so changing it later means everyone has to reinstall.
+
+The server, repository and database file are still called `inkover`, the product's first name. Customers don't see the last two, and the `onrender.com` address forwards to your domain once you add it. **Don't rename them:** a new service name in `render.yaml` creates a second, empty server.
 
 ## 1. Choose where your data lives
 
@@ -15,7 +17,7 @@ Open `render.yaml` and check `region`. It is set to `oregon` (US). The others ar
 1. Sign up at [render.com](https://render.com) with your GitHub account, and add a payment card. Disks aren't available on the free plan.
 2. Choose **New > Blueprint**, then **Connect** beside the `inkover` repository.
 3. Check the summary shows one web service and one disk, then choose **Deploy Blueprint**.
-4. After a few minutes, open the `onrender.com` address Render shows. You should see the Inkover home page.
+4. After a few minutes, open the `onrender.com` address Render shows. You should see the Blotward home page.
 
 From now on, each change on GitHub goes live by itself once its tests pass. Updates cause a short pause, usually under a minute; browsers with the extension keep their last rules meanwhile.
 

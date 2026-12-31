@@ -4,6 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 
 const DAY = 86_400_000;
 const KEEP = 7;
+// The product used to be called Inkover. The live database and its backups keep that file name.
 const NAME = /^inkover-\d{4}-\d\d-\d\dT\d\d-\d\d-\d\dZ\.db$/;
 
 export const databaseFile = () => process.env.DATABASE_PATH || './data/inkover.db';
@@ -11,7 +12,7 @@ export const backupDir = (file = databaseFile()) => join(dirname(file), 'backups
 /** Newest first. */
 export const listBackups = (dir = backupDir()) => (existsSync(dir) ? readdirSync(dir).filter((f) => NAME.test(f)).sort().reverse() : []);
 
-/** Throws unless the file is an undamaged Inkover database. Returns how many companies it holds. */
+/** Throws unless the file is an undamaged Blotward database. Returns how many companies it holds. */
 export function checkDatabase(file) {
   const db = new DatabaseSync(file, { readOnly: true });
   try {

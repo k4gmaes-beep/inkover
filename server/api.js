@@ -8,8 +8,8 @@ import * as billing from './billing.js';
 import { emailReady, sendReset, sendVerify } from './email.js';
 import { clearSample, hasSample, loadSample } from './sample.js';
 
-const { ACTIONS, CATEGORIES, DEFAULT_POLICY } = globalThis.InkoverDetect;
-const { TOOLS } = globalThis.InkoverTools;
+const { ACTIONS, CATEGORIES, DEFAULT_POLICY } = globalThis.BlotwardDetect;
+const { TOOLS } = globalThis.BlotwardTools;
 const DAY = 86_400_000;
 const { LEGAL_NAME, LEGAL_ADDRESS, CONTACT_EMAIL, GOVERNING_LAW, HOSTING, POLICIES_EFFECTIVE } = process.env;
 const legal = { name: LEGAL_NAME, address: LEGAL_ADDRESS, email: CONTACT_EMAIL, law: GOVERNING_LAW, host: HOSTING, effective: POLICIES_EFFECTIVE };
@@ -75,7 +75,7 @@ function sendSlack(org, device, blocked) {
   const name = device.name.replace(/[<>&*_`]/g, '');
   fetch(org.slack_webhook, {
     method: 'POST', headers: { 'content-type': 'application/json' }, redirect: 'error', signal: AbortSignal.timeout(8000),
-    body: JSON.stringify({ text: `*Inkover* · ${name}\n${lines.join('\n')}` }),
+    body: JSON.stringify({ text: `*Blotward* · ${name}\n${lines.join('\n')}` }),
   }).catch((err) => console.error('slack alert failed', err.message));
 }
 
@@ -271,7 +271,7 @@ export const routes = {
       new Date(e.created_at).toISOString(), e.person, TOOLS[e.tool]?.name || e.tool, e.kind, e.action,
       Object.entries(e.counts).map(([c, n]) => `${CATEGORIES[c].label}: ${n}`).join('; '),
     ]);
-    ctx.res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="inkover-events.csv"' });
+    ctx.res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="blotward-events.csv"' });
     ctx.res.end([['Time', 'Person', 'Tool', 'Kind', 'Action', 'Found'], ...rows].map((r) => r.map(cell).join(',')).join('\r\n'));
   },
 
@@ -309,7 +309,7 @@ export const routes = {
     const org = get('SELECT * FROM orgs WHERE join_code = ?', str(body.code, 20).toUpperCase());
     need(org, 'That invite code does not work. Check it, or ask your admin for the current one.', 404);
     const plan = access(org);
-    need(plan.active, 'Your company does not have an active Inkover plan.', 402);
+    need(plan.active, 'Your company does not have an active Blotward plan.', 402);
     need(seatsUsed(org.id) < plan.seats, `Your company's plan is full (${plan.seats} people). Ask your admin to upgrade or remove someone.`, 402);
     const token = newToken();
     run('INSERT INTO devices VALUES (?, ?, ?, ?, ?, ?, 0)', randomUUID(), org.id, name, hashToken(token), Date.now(), Date.now());

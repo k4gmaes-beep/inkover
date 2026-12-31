@@ -18,7 +18,7 @@ async function render() {
   $('state').textContent = policy?.active ? 'Protection is on' : 'Protection is paused';
   $('detail').textContent = policy?.active
     ? `${name}, at ${company}.`
-    : 'Nothing is being checked right now. Ask your admin to check the Inkover subscription.';
+    : 'Nothing is being checked right now. Ask your admin to check the Blotward subscription.';
 }
 $('join').addEventListener('submit', async (e) => {
   e.preventDefault();
