@@ -48,6 +48,7 @@ export function privacy(ctx) {
       <li>That a file was chosen for upload to a supported AI tool, or that an upload was blocked. Not the file or its name.</li>
       <li>When the browser last connected to Inkover.</li>
     </ul>
+    <p>To do this, the extension reads what is pasted, typed and sent on those sites, looking for passwords and keys, payment details, government IDs, contact details and your protected terms. That reading happens only on the person’s computer. Each person sees this explained and agrees to it before the extension starts.</p>
     <p>The extension runs only on the AI sites it supports. It doesn’t read other pages or browsing history. It keeps the person’s name, a connection key, the company’s rules and any unsent records in the browser’s own storage.</p>
     <h3>From every visitor</h3>
     <p>Internet addresses are held in memory for up to an hour to stop abuse, and are not saved to our database. Our hosting provider may keep its own connection logs.</p>

@@ -23,6 +23,7 @@ async function render() {
 $('join').addEventListener('submit', async (e) => {
   e.preventDefault();
   $('error').hidden = true;
+  if (!$('agree').checked) return; // nothing is checked or sent before consent
   const code = readCode($('code').value) || (await config).joinCode;
   const res = await chrome.runtime.sendMessage({ type: 'enroll', name: $('name').value.trim(), code });
   if (res.error) {
@@ -33,6 +34,7 @@ $('join').addEventListener('submit', async (e) => {
   render();
 });
 // The Chrome Web Store copy has no code built in; a company's own download does.
+config.then(({ server }) => { $('privacy').href = `${server}/privacy`; });
 config.then(({ joinCode }) => { if (!joinCode) showCodeField(); });
 chrome.runtime.sendMessage({ type: 'sync' }).then(render);
 render();

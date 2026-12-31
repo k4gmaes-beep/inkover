@@ -76,6 +76,8 @@ If email is down, `npm run reset-password -- someone@company.com` sets a tempora
 APP_URL=https://your-domain npm run build:store
 ```
 
+The listing text, privacy answers and steps are in [docs/store/listing.md](docs/store/listing.md), with the images beside it.
+
 Upload `dist/inkover-store.zip`. This copy has no company built in, so people type an invite code (or paste their invite link) in the popup. Once it is live, set `EXTENSION_STORE_URL` and the invite pages switch from the zip download to the store link and code.
 
 ## Before charging customers

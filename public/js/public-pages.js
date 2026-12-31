@@ -77,7 +77,7 @@ export function landing({ me, config, root }) {
       <h2>What you can see, and what you can’t</h2>
       <p>Your team will ask, so here is the full answer. The same note is in the extension.</p>
       <div class="scroll"><table>
-        <thead><tr><th scope="col">Stays on the person’s computer</th><th scope="col">Shows in your dashboard</th></tr></thead>
+        <thead><tr><th scope="col">Never sent to Inkover or shown to you</th><th scope="col">Shows in your dashboard</th></tr></thead>
         <tbody>
           <tr><td>Every prompt they write</td><td>Which AI tools they opened</td></tr>
           <tr><td>The password, card or name that was caught</td><td>The type of data, such as “card number”, and how many</td></tr>
@@ -236,7 +236,7 @@ export async function join({ root, me, config, params }) {
     <p>It stops passwords and client details from being pasted into AI tools by accident. Setting it up takes a couple of minutes.</p>
     ${installSteps(params[0], config.storeUrl)}
     <h2>What your company can see</h2>
-    <p>Which AI tools you open, and the type of detail that was caught, such as “card number”. Your prompts, the AI’s answers and the details themselves never leave your computer. <a href="/privacy">Full privacy policy</a></p></div>`);
+    <p>Which AI tools you open, and the type of detail that was caught, such as “card number”. Your prompts, the AI’s answers and the details themselves are checked on your computer and never sent to Inkover or your company. <a href="/privacy">Full privacy policy</a></p></div>`);
 }
 
 export function checkoutTest({ root, me, config, go }) {

@@ -1,6 +1,6 @@
 /*
- * Runs on AI sites. Text is checked here, inside the page, and never leaves
- * the browser. Only { tool, action, category counts } is reported.
+ * Runs on AI sites. Text is checked here, inside the page, and is never
+ * sent to Inkover. Only { tool, action, category counts } is reported.
  */
 (() => {
   const { decide, typeNames } = globalThis.InkoverDetect;

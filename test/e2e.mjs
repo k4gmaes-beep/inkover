@@ -83,7 +83,11 @@ try {
   const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker');
   const popup = await ctx.newPage();
   await popup.goto(`chrome-extension://${new URL(sw.url()).host}/popup.html`);
-  assert.equal(await popup.isVisible('#code'), false, 'a company download needs no code'); await popup.fill('#name', 'Sam'); await popup.click('button'); await popup.waitForSelector('text=Protection is on');
+  assert.equal(await popup.isVisible('#code'), false, 'a company download needs no code'); await popup.fill('#name', 'Sam');
+  await popup.click('button'); await popup.waitForTimeout(300); assert.equal(await popup.isVisible('text=Protection is on'), false, 'no consent, no protection');
+  assert.equal(await sw.evaluate(async () => (await chrome.storage.local.get('token')).token), undefined);
+  assert.equal(await popup.getAttribute('#privacy', 'href'), `${BASE}/privacy`);
+  await popup.check('#agree'); await popup.click('button'); await popup.waitForSelector('text=Protection is on');
 
   const ai = await ctx.newPage(); await ai.goto('https://chatgpt.com/'); await ai.waitForTimeout(300);
   const paste = (sel, text) => ai.evaluate(([s, t]) => {
@@ -123,7 +127,7 @@ try {
   const sw2 = store.serviceWorkers()[0] || await store.waitForEvent('serviceworker');
   const p2 = await store.newPage();
   await p2.goto(`chrome-extension://${new URL(sw2.url()).host}/popup.html`);
-  await p2.waitForSelector('#code'); await p2.fill('#name', 'Lee');
+  await p2.waitForSelector('#code'); await p2.fill('#name', 'Lee'); await p2.check('#agree');
   await p2.fill('#code', 'WRONGCODE1'); await p2.click('button'); await p2.waitForSelector('text=That invite code does not work');
   if (SHOTS) await p2.screenshot({ path: join(SHOTS, 'popup.png') });
   await p2.fill('#code', ` ${link} `); await p2.click('button'); await p2.waitForSelector('text=Protection is on');

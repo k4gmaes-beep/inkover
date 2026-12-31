@@ -68,7 +68,7 @@ try {
   const worker = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker');
   const popup = await ctx.newPage();
   await popup.goto(`chrome-extension://${new URL(worker.url()).host}/popup.html`);
-  await popup.fill('#name', 'T'); await popup.click('button'); await popup.waitForSelector('text=Protection is on');
+  await popup.fill('#name', 'T'); await popup.check('#agree'); await popup.click('button'); await popup.waitForSelector('text=Protection is on');
   // One at a time: they share the clipboard and keyboard focus.
   await check('prosemirror', 'https://chatgpt.com/');
   await check('lexical', 'https://www.perplexity.ai/');

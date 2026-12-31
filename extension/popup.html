@@ -3,8 +3,10 @@
 <meta charset="utf-8">
 <title>Inkover</title>
 <style>
-  body{width:300px;margin:0;padding:18px;font:15px/1.45 system-ui,sans-serif;color:#101413;background:#fff}
+  body{width:340px;box-sizing:border-box;margin:0;padding:18px;font:14px/1.4 system-ui,sans-serif;color:#101413;background:#fff}
   h1{font-size:18px;margin:0 0 8px} p{margin:0 0 12px} [hidden]{display:none!important}
+  h2{font-size:15px;margin:6px 0 4px} ul{margin:-8px 0 12px;padding-left:18px} a{color:inherit}
+  .agree{display:flex;gap:8px;align-items:center;margin-bottom:12px} .agree input{width:18px;height:18px;margin:0;accent-color:#101413}
   label{display:block;font-weight:600;margin-bottom:4px}
   input{width:100%;box-sizing:border-box;font:inherit;padding:9px;border:2px solid #101413;border-radius:3px;margin-bottom:10px}
   button{font:600 15px system-ui,sans-serif;padding:10px 14px;border:0;border-radius:3px;background:#101413;color:#fff;cursor:pointer}
@@ -21,13 +23,24 @@
   </div>
   <label for="name">Your name</label>
   <input id="name" name="name" required maxlength="80" autocomplete="name">
+  <h2>What Inkover does with your data</h2>
+  <p>On supported AI sites, it reads what you paste, type and send, to find passwords, payment details, IDs, contact details and company terms. <strong>This happens on your computer. The text is never sent to Inkover.</strong></p>
+  <p>Your company’s admin will see:</p>
+  <ul>
+    <li>your name</li>
+    <li>which supported AI sites you open, and when</li>
+    <li>what type of detail was caught, how many, and what happened</li>
+    <li>that you chose a file to upload, not the file</li>
+  </ul>
+  <p>Your company uses this to protect its information and manage AI tools. <a id="privacy" target="_blank" rel="noopener">Privacy policy</a></p>
+  <label class="agree"><input type="checkbox" id="agree" required> I agree to this</label>
   <p id="error" role="alert" hidden></p>
   <button>Turn on</button>
 </form>
 <section id="on" hidden>
   <h1 id="state"></h1>
   <p id="detail"></p>
+  <p class="note">Your text is checked on this computer and is never sent to Inkover. Your admin sees which supported AI sites you open and the type of detail caught, never what you wrote.</p>
 </section>
-<p class="note">Your text is checked on this computer and is never sent to Inkover. Your admin sees which AI tools you open and the type of detail caught, never what you wrote.</p>
 <script src="popup.js"></script>
 </html>
