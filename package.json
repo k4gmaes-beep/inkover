@@ -9,6 +9,7 @@
     "start": "node --disable-warning=ExperimentalWarning server/index.js",
     "dev": "node --watch --disable-warning=ExperimentalWarning server/index.js",
     "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
+    "build:store": "node scripts/build-store.js",
     "reset-password": "node --disable-warning=ExperimentalWarning scripts/reset-password.js"
   }
 }

@@ -3,9 +3,10 @@ import { crc32 } from 'node:zlib';
 import '../extension/tools.js';
 
 const dir = new URL('../extension/', import.meta.url);
-const FILES = ['detect.js', 'tools.js', 'content.js', 'background.js', 'popup.html', 'popup.js'];
+const FILES = ['detect.js', 'tools.js', 'content.js', 'background.js', 'popup.html', 'popup.js', 'icons/16.png', 'icons/48.png', 'icons/128.png'];
 
-export function extensionFiles({ appUrl, joinCode }) {
+/** Leave out `joinCode` for the Chrome Web Store copy: people then type it in the popup. */
+export function extensionFiles({ appUrl, joinCode = null }) {
   const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)));
   const matches = Object.values(globalThis.InkoverTools.TOOLS).flatMap((t) => t.hosts).map((h) => `https://${h}/*`);
   const manifest = {
@@ -14,6 +15,7 @@ export function extensionFiles({ appUrl, joinCode }) {
     version,
     description: 'Keeps customer data and passwords out of AI tools. Checks happen on your computer.',
     minimum_chrome_version: '116',
+    icons: { 16: 'icons/16.png', 48: 'icons/48.png', 128: 'icons/128.png' },
     permissions: ['storage', 'alarms'],
     host_permissions: [`${new URL(appUrl).protocol}//${new URL(appUrl).hostname}/*`],
     background: { service_worker: 'background.js' },
@@ -28,12 +30,12 @@ export function extensionFiles({ appUrl, joinCode }) {
 }
 
 /** Minimal uncompressed ZIP writer: a handful of small text files needs no dependency. */
-export function zip(files, folder) {
+export function zip(files, folder = '') {
   const local = [];
   const central = [];
   let offset = 0;
   for (const [name, data] of Object.entries(files)) {
-    const path = Buffer.from(`${folder}/${name}`);
+    const path = Buffer.from(folder ? `${folder}/${name}` : name);
     const meta = Buffer.alloc(26);
     meta.writeUInt16LE(20, 0); // version needed
     meta.writeUInt16LE(0x21, 8); // date: 1980-01-01, so identical input gives an identical file

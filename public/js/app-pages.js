@@ -23,7 +23,7 @@ const readPolicy = (f) => ({
 });
 
 // ---------- onboarding ----------
-export function onboarding({ me, root, go }) {
+export function onboarding({ me, root, config, go }) {
   const state = { size: '2–10', tools: ['chatgpt'], policy: structuredClone(me.policy) };
   const step = (n, title, body, focus = true) => {
     root.innerHTML = shell(me, html`<div class="medium"><p class="muted">Step ${n} of 4</p><h1 tabindex="-1">${title}</h1>${body}</div>`);
@@ -53,7 +53,7 @@ export function onboarding({ me, root, go }) {
   };
   const four = () => {
     step(4, 'Add it to your own browser first', html`<p>Then invite everyone else from the People page.</p>
-      <div class="sheet">${installSteps(me.joinCode)}</div>
+      <div class="sheet">${installSteps(me.joinCode, config.storeUrl)}</div>
       <form><p class="actions"><label class="check"><input type="checkbox" name="sample" checked> Fill my dashboard with sample activity so I can look around</label></p>
       <p class="error" role="alert"></p><button class="main">Go to my dashboard</button></form>`);
     onSubmit($('form'), async (f) => { if (f.get('sample')) await api('POST', '/onboarding', { ...state, sample: true }); go('/app'); });
@@ -133,7 +133,8 @@ export async function people(ctx) {
   frame(ctx, 'People', html`
     ${me.plan.active ? html`<section><h2>Invite your team</h2><p>Send this link to everyone. It explains the extension and walks them through adding it.</p>
       <div class="copy"><input aria-label="Invite link" id="link" readonly value="${link}"><button class="main" id="copy">Copy link</button></div>
-      <p class="small muted gap">Anyone with the link can join. If it spreads too far, <button class="link" id="rotate">make a new link</button>.</p></section>` : html`<p>Protection is paused. <a href="/app/billing">Choose a plan</a> to turn it back on.</p>`}
+      <p class="gap">Invite code: <strong class="code">${me.joinCode}</strong></p>
+      <p class="small muted">Anyone with the link or code can join. If it spreads too far, <button class="link" id="rotate">make a new link</button>.</p></section>` : html`<p>Protection is paused. <a href="/app/billing">Choose a plan</a> to turn it back on.</p>`}
     <section><h2>Connected browsers</h2><p>${seatNote}</p>
       ${devices.length ? html`<table class="stack"><thead><tr><th scope="col">Name</th><th scope="col">AI tools opened</th><th scope="col">Last active</th><th scope="col"><span class="skip">Actions</span></th></tr></thead><tbody>
         ${devices.map((d) => html`<tr><th scope="row">${d.name}</th><td>${listText(d.tools.map((t) => TOOLS[t]?.name || t)) || 'None yet'}</td><td>${ago(d.lastSeen)}</td><td><button class="link" data-remove="${d.id}" data-name="${d.name}">Remove</button></td></tr>`)}
@@ -145,7 +146,7 @@ export async function people(ctx) {
     try { await navigator.clipboard.writeText(link); say('Link copied.'); } catch { $('#link').select(); say('Press Ctrl+C or Cmd+C to copy.'); }
   });
   onClick($('#rotate'), async () => {
-    if (!confirm('Make a new link? The old one stops working. People already connected stay connected.')) return;
+    if (!confirm('Make a new link? The old link and code stop working. People already connected stay connected.')) return;
     await api('POST', '/join-code', {}); location.reload();
   });
   $$('[data-remove]').forEach((b) => onClick(b, async () => {

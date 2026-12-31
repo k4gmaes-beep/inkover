@@ -65,7 +65,7 @@ function sendSlack(org, device, blocked) {
 
 // ---------- routes ----------
 export const routes = {
-  'GET /api/config': () => ({ plans: PLANS, trialDays: TRIAL_DAYS, testCheckout: billing.demoBilling }),
+  'GET /api/config': () => ({ plans: PLANS, trialDays: TRIAL_DAYS, testCheckout: billing.demoBilling, storeUrl: process.env.EXTENSION_STORE_URL || null }),
 
   async 'POST /api/signup'({ body, ip, res }) {
     need(allowed(`signup:${ip}`, 10, 3_600_000), 'Too many attempts. Try again in an hour.', 429);
@@ -219,8 +219,8 @@ export const routes = {
     need(allowed(`enroll:${ip}`, 60, 900_000), 'Too many attempts. Try again later.', 429);
     const name = str(body.name, 80);
     need(name, 'Enter your name.');
-    const org = get('SELECT * FROM orgs WHERE join_code = ?', str(body.code, 20));
-    need(org, 'This invite is no longer valid. Ask your admin for a new download link.', 404);
+    const org = get('SELECT * FROM orgs WHERE join_code = ?', str(body.code, 20).toUpperCase());
+    need(org, 'That invite code does not work. Check it, or ask your admin for the current one.', 404);
     const plan = access(org);
     need(plan.active, 'Your company does not have an active Inkover plan.', 402);
     need(seatsUsed(org.id) < plan.seats, `Your company's plan is full (${plan.seats} people). Ask your admin to upgrade or remove someone.`, 402);

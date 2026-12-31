@@ -13,7 +13,7 @@ const SHOTS = process.env.SHOTS; if (SHOTS) mkdirSync(SHOTS, { recursive: true }
 const tmp = mkdtempSync(join(tmpdir(), 'ink-e2e-'));
 const server = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server/index.js'], { env: { ...process.env, PORT, APP_URL: BASE, DATABASE_PATH: join(tmp, 'x.db') }, stdio: 'inherit' });
 const errors = [];
-let ctx;
+let ctx; let store;
 try {
   for (let i = 0; i < 50 && !(await fetch(`${BASE}/healthz`).catch(() => 0)); i++) await new Promise((r) => setTimeout(r, 100));
 
@@ -59,7 +59,7 @@ try {
   const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker');
   const popup = await ctx.newPage();
   await popup.goto(`chrome-extension://${new URL(sw.url()).host}/popup.html`);
-  await popup.fill('#name', 'Sam'); await popup.click('button'); await popup.waitForSelector('text=Protection is on');
+  assert.equal(await popup.isVisible('#code'), false, 'a company download needs no code'); await popup.fill('#name', 'Sam'); await popup.click('button'); await popup.waitForSelector('text=Protection is on');
 
   const ai = await ctx.newPage(); await ai.goto('https://chatgpt.com/'); await ai.waitForTimeout(300);
   const paste = (sel, text) => ai.evaluate(([s, t]) => {
@@ -90,7 +90,20 @@ try {
   await page.click('fieldset:has-text("Decision for ChatGPT") >> text=Block'); await page.waitForSelector('text=Saved.');
   await popup.reload(); await ai.waitForTimeout(500);
   assert.ok(await ai.evaluate(() => document.elementFromPoint(20, 20).localName === 'inkover-ui'), 'blocked tool is covered');
+
+  // ---- Chrome Web Store copy: no code built in ----
+  const { extensionFiles } = await import('../server/extension.js');
+  const storeExt = join(tmp, 'store'); mkdirSync(join(storeExt, 'icons'), { recursive: true });
+  for (const [name, data] of Object.entries(extensionFiles({ appUrl: BASE }))) writeFileSync(join(storeExt, name), data);
+  store = await chromium.launchPersistentContext(join(tmp, 'profile2'), { channel: 'chromium', headless: true, viewport: { width: 336, height: 430 }, args: [`--disable-extensions-except=${storeExt}`, `--load-extension=${storeExt}`] });
+  const sw2 = store.serviceWorkers()[0] || await store.waitForEvent('serviceworker');
+  const p2 = await store.newPage();
+  await p2.goto(`chrome-extension://${new URL(sw2.url()).host}/popup.html`);
+  await p2.waitForSelector('#code'); await p2.fill('#name', 'Lee');
+  await p2.fill('#code', 'WRONGCODE1'); await p2.click('button'); await p2.waitForSelector('text=That invite code does not work');
+  if (SHOTS) await p2.screenshot({ path: join(SHOTS, 'popup.png') });
+  await p2.fill('#code', ` ${link} `); await p2.click('button'); await p2.waitForSelector('text=Protection is on');
   assert.deepEqual(errors, []);
   console.log('e2e passed');
-} finally { await ctx?.close(); server.kill(); }
+} finally { await ctx?.close(); await store?.close(); server.kill(); }
 process.exit(0);

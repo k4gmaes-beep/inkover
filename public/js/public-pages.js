@@ -138,14 +138,21 @@ export function login({ root, go }) {
   onSubmit($('form'), async (f) => { await api('POST', '/login', Object.fromEntries(f)); go('/app'); });
 }
 
-export const installSteps = (joinCode) => html`<ol>
-  <li><a href="/join/${joinCode}/inkover-extension.zip" download>Download the extension</a> and unzip it somewhere permanent.</li>
-  <li>Open <code>chrome://extensions</code> (or <code>edge://extensions</code>) and turn on <strong>Developer mode</strong>.</li>
-  <li>Choose <strong>Load unpacked</strong> and pick the <code>inkover-extension</code> folder.</li>
-  <li>Click the Inkover icon in the toolbar, type your name and turn it on. Reload any AI tabs you already had open.</li>
-</ol>`;
+/** With a store listing, people add it in one click and type the code. Until then they load the zip. */
+export const installSteps = (joinCode, storeUrl) => (storeUrl
+  ? html`<ol>
+    <li><a href="${storeUrl}" target="_blank" rel="noopener">Add Inkover from the Chrome Web Store</a>.</li>
+    <li>Click the Inkover icon in the toolbar and enter this invite code: <strong class="code">${joinCode}</strong></li>
+    <li>Type your name and turn it on. Reload any AI tabs you already had open.</li>
+  </ol>`
+  : html`<ol>
+    <li><a href="/join/${joinCode}/inkover-extension.zip" download>Download the extension</a> and unzip it somewhere permanent.</li>
+    <li>Open <code>chrome://extensions</code> (or <code>edge://extensions</code>) and turn on <strong>Developer mode</strong>.</li>
+    <li>Choose <strong>Load unpacked</strong> and pick the <code>inkover-extension</code> folder.</li>
+    <li>Click the Inkover icon in the toolbar, type your name and turn it on. Reload any AI tabs you already had open.</li>
+  </ol>`);
 
-export async function join({ root, me, params }) {
+export async function join({ root, me, config, params }) {
   let company;
   try { ({ company } = await api('GET', `/join/${params[0]}`)); } catch (err) {
     root.innerHTML = shell(me, html`<div class="narrow"><h1>This invite didn’t work</h1><p>${err.message}</p></div>`);
@@ -154,7 +161,7 @@ export async function join({ root, me, params }) {
   root.innerHTML = shell(me, html`<div class="medium">
     <h1>${company} uses Inkover</h1>
     <p>It stops passwords and client details from being pasted into AI tools by accident. Setting it up takes a couple of minutes.</p>
-    ${installSteps(params[0])}
+    ${installSteps(params[0], config.storeUrl)}
     <h2>What your company can see</h2>
     <p>Which AI tools you open, and the type of detail that was caught, such as “card number”. Your prompts, the AI’s answers and the details themselves never leave your computer.</p></div>`);
 }

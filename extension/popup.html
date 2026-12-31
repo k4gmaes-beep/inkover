@@ -14,6 +14,11 @@
 </style>
 <form id="join" hidden>
   <h1>Turn on Inkover</h1>
+  <div id="code-field" hidden>
+    <label for="code">Invite code or link</label>
+    <input id="code" name="code" maxlength="300" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="code-help">
+    <p id="code-help">Your admin has this. It is on your company's Inkover invite page.</p>
+  </div>
   <label for="name">Your name</label>
   <input id="name" name="name" required maxlength="80" autocomplete="name">
   <p id="error" role="alert" hidden></p>

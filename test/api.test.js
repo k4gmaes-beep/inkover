@@ -130,6 +130,24 @@ test('trial end pauses protection; Stripe checkout, plan change and cancellation
   assert.equal((await c('GET', '/api/me')).data.plan.active, false);
 });
 
+test('invite codes work in any case; replaced codes stop working', async () => {
+  const c = await org();
+  const enroll = (code) => client()('POST', '/api/ext/enroll', { code, name: 'Ana' });
+  assert.equal((await enroll(c.joinCode.toLowerCase())).status, 200);
+  await c('POST', '/api/join-code', {});
+  assert.equal((await enroll(c.joinCode)).status, 404);
+  assert.equal((await enroll('')).status, 404);
+});
+
+test('store build carries no company code', async () => {
+  const { extensionFiles, zip } = await import('../server/extension.js');
+  const files = extensionFiles({ appUrl: 'https://app.example.com' });
+  assert.deepEqual(JSON.parse(files['config.json']), { server: 'https://app.example.com', joinCode: null });
+  const manifest = JSON.parse(files['manifest.json']);
+  for (const f of Object.values(manifest.icons)) assert.ok(files[f]);
+  assert.equal(zip(files).subarray(30, 43).toString(), 'manifest.json'); // at the root, as the store requires
+});
+
 test('seat limit is enforced', async () => {
   const c = await org();
   db.run("UPDATE orgs SET status = 'active', plan = 'starter' WHERE id = ?", c.id);

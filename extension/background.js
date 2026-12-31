@@ -63,8 +63,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   if (msg.type === 'event') { enqueue(msg.event).then(flush).then(() => reply({ ok: true })); return true; }
   if (msg.type === 'enroll') {
     (async () => {
-      const { joinCode } = await config();
-      const { token, company } = await call('/api/ext/enroll', { code: joinCode, name: msg.name });
+      const { token, company } = await call('/api/ext/enroll', { code: msg.code, name: msg.name });
       await chrome.storage.local.set({ token, company, name: msg.name });
       await sync();
     })().then(() => reply({ ok: true }), (err) => reply({ error: err.message }));

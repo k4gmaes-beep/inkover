@@ -54,9 +54,17 @@ Prompt text never reaches the server. The extension sends the tool, action, cate
 
 Prices are sent from `server/plans.js`, so there are no products to create. A Dockerfile is included; mount a volume at `/data`.
 
+## Publish to the Chrome Web Store
+
+```bash
+APP_URL=https://your-domain npm run build:store
+```
+
+Upload `dist/inkover-store.zip`. This copy has no company built in, so people type an invite code (or paste their invite link) in the popup. Once it is live, set `EXTENSION_STORE_URL` and the invite pages switch from the zip download to the store link and code.
+
 ## Before charging customers
 
-- Publish the extension to the Chrome Web Store. "Load unpacked" is fine for pilots only. Store review will ask about access to AI sites. A store build has no baked-in invite code, so the popup needs an invite code field.
+- Publish the extension to the Chrome Web Store. "Load unpacked" is fine for pilots only. Store review will ask about access to AI sites.
 - Test on the live AI sites and repeat regularly. Sites change their editors.
 - Add email: verification, self-service password reset, trial reminders. Until then: `npm run reset-password -- someone@company.com`.
 - Add terms, a privacy policy, and advice for customers on telling staff. Some countries require notice or consultation before monitoring.
