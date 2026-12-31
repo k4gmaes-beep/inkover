@@ -57,7 +57,12 @@
     }
     root.append(card);
     if (!host.isConnected) document.documentElement.append(host);
-    if (buttons.length) card.querySelector('button').focus();
+    if (buttons.length) {
+      const first = card.querySelector('button');
+      first.focus();
+      // Some sites (Perplexity) pull focus straight back to their own box. Ask once more.
+      setTimeout(() => { if (card.isConnected && document.activeElement !== host) first.focus(); }, 60);
+    }
     if (timeout) timer = setTimeout(() => card.remove(), timeout);
   }
 
