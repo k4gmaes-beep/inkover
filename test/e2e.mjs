@@ -48,6 +48,13 @@ try {
   const link = await page.inputValue('#link');
   await page.click('#clear-sample'); await page.waitForSelector('text=0 people of 10');
 
+  // ---- confirm the address from the email printed at signup ----
+  await page.goto(`${BASE}/app`); await page.click('text=Didn’t get the email?'); await page.waitForSelector('text=Send again');
+  if (SHOTS) await page.screenshot({ path: join(SHOTS, 'confirm.png') });
+  await page.click('text=Send again'); await page.waitForSelector('text=Sent to sam@alder.test');
+  await page.goto(output.match(/http\S+\/verify#\S+/g).at(-1)); await page.click('button:text-is("Confirm email")');
+  await page.waitForSelector('text=Email confirmed.'); assert.equal(await page.isVisible('text=Please confirm'), false);
+
   // ---- password reset, with the link taken from the email printed in development ----
   const guest = await (await browser.newContext()).newPage();
   guest.setDefaultTimeout(8000); guest.on('pageerror', (e) => errors.push(e.message));

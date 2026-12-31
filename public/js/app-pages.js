@@ -69,6 +69,7 @@ function frame({ me, root, path }, title, body) {
   root.innerHTML = html`
     <header class="top"><div class="wrap"><a class="logo" href="/app"><span>Ink</span>over</a><nav aria-label="Account"><span class="muted wide">${me.company}</span><button class="link" id="logout">Log out</button></nav></div></header>
     <nav class="tabs" aria-label="Dashboard"><div class="wrap">${TABS.map(([href, l]) => html`<a href="${href}" ${path === href ? html`aria-current="page"` : ''}>${l}</a>`)}</div></nav>
+    ${me.needsVerifying ? html`<div class="notice plain"><div class="wrap"><span>Please confirm ${me.email}.</span><a href="/confirm-email">Didn’t get the email?</a></div></div>` : ''}
     ${trial ? html`<div class="notice"><div class="wrap"><span>${plural(me.plan.daysLeft, 'day')} left in your free trial.</span><a href="/app/billing">Choose a plan</a>${sample}</div></div>` : ''}
     ${me.plan.state === 'past_due' ? html`<div class="notice"><div class="wrap"><span>Your last payment failed. Update your card to keep protection on.</span><a href="/app/billing">Fix payment</a></div></div>` : ''}
     ${sample && !trial ? html`<div class="notice"><div class="wrap">${sample}</div></div>` : ''}

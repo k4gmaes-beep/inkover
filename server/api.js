@@ -5,7 +5,7 @@ import { all, get, run, tx } from './db.js';
 import { allowed, checkPassword, currentDevice, currentUser, endSession, hashPassword, hashToken, newToken, startSession } from './auth.js';
 import { access, PLANS, TRIAL_DAYS } from './plans.js';
 import * as billing from './billing.js';
-import { emailReady, sendReset } from './email.js';
+import { emailReady, sendReset, sendVerify } from './email.js';
 import { clearSample, hasSample, loadSample } from './sample.js';
 
 const { ACTIONS, CATEGORIES, DEFAULT_POLICY } = globalThis.InkoverDetect;
@@ -16,6 +16,7 @@ export class HttpError extends Error { constructor(status, message) { super(mess
 const need = (ok, message, status = 400) => { if (!ok) throw new HttpError(status, message); };
 const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const needPassword = (p) => need(typeof p === 'string' && p.length >= 10 && p.length <= 200, 'Use a password with at least 10 characters.');
+const needEmail = (e) => need(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e), 'Enter a valid email address.');
 const newJoinCode = () => Array.from({ length: 10 }, () => 'ABCDEFGHJKMNPQRSTVWXYZ23456789'[randomInt(30)]).join('');
 
 // ---------- helpers ----------
@@ -52,6 +53,13 @@ function toolList(orgId) {
     key, name: t.name, decision: decisions[key] || 'undecided', people: used[key]?.people || 0, lastSeen: used[key]?.last_seen || null,
   }));
 }
+/** Emails a confirmation link. Not awaited: a slow email provider must not hold up signup. */
+function startVerification(userId, email) {
+  if (!emailReady) return;
+  const token = newToken();
+  run('INSERT INTO email_verifications VALUES (?, ?, ?, ?)', hashToken(token), userId, email, Date.now() + 3 * DAY);
+  sendVerify(email, token).catch((err) => console.error('verification email failed', err.message));
+}
 function setDecision(orgId, tool, decision) {
   if (decision === 'undecided') run('DELETE FROM tool_decisions WHERE org_id = ? AND tool = ?', orgId, tool);
   else run('INSERT INTO tool_decisions VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET decision = excluded.decision', orgId, tool, decision);
@@ -74,7 +82,7 @@ export const routes = {
     const email = str(body.email, 254).toLowerCase();
     const company = str(body.company, 80);
     need(company, 'Enter your company name.');
-    need(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email), 'Enter a valid email address.');
+    needEmail(email);
     needPassword(body.password);
     need(!get('SELECT 1 AS x FROM users WHERE email = ?', email), 'An account with this email already exists. Log in instead.', 409);
     const hash = await hashPassword(body.password);
@@ -83,12 +91,13 @@ export const routes = {
       tx(() => {
         run('INSERT INTO orgs (id, name, trial_ends_at, join_code, policy, created_at) VALUES (?, ?, ?, ?, ?, ?)',
           orgId, company, now + TRIAL_DAYS * DAY, newJoinCode(), JSON.stringify(DEFAULT_POLICY), now);
-        run('INSERT INTO users VALUES (?, ?, ?, ?, ?)', userId, orgId, email, hash, now);
+        run('INSERT INTO users (id, org_id, email, password_hash, created_at) VALUES (?, ?, ?, ?, ?)', userId, orgId, email, hash, now);
       });
     } catch (err) {
       if (/UNIQUE/.test(err.message)) throw new HttpError(409, 'An account with this email already exists. Log in instead.');
       throw err;
     }
+    startVerification(userId, email);
     startSession(res, userId);
     return { ok: true };
   },
@@ -126,7 +135,8 @@ export const routes = {
     const userId = tx(() => {
       const row = find(); // checked again: another request may have used it meanwhile
       need(row, expired);
-      run('UPDATE users SET password_hash = ? WHERE id = ?', hash, row.user_id);
+      // The link arrived in their inbox, which also proves the address is theirs.
+      run('UPDATE users SET password_hash = ?, verified_at = COALESCE(verified_at, ?) WHERE id = ?', hash, Date.now(), row.user_id);
       run('DELETE FROM password_resets WHERE user_id = ?', row.user_id);
       run('DELETE FROM sessions WHERE user_id = ?', row.user_id); // signs out everywhere
       return row.user_id;
@@ -135,12 +145,46 @@ export const routes = {
     return { ok: true };
   },
 
+  // Works signed out too, since the email may be opened on another device.
+  'POST /api/verify'({ body, ip }) {
+    need(allowed(`verify:${ip}`, 30, 3_600_000), 'Too many attempts. Try again in an hour.', 429);
+    return tx(() => {
+      const row = get(
+        `SELECT v.user_id FROM email_verifications v JOIN users u ON u.id = v.user_id AND u.email = v.email
+         WHERE v.token_hash = ? AND v.expires_at > ?`, hashToken(str(body.token, 100)), Date.now(),
+      );
+      need(row, 'This link has expired or was already used.');
+      run('UPDATE users SET verified_at = COALESCE(verified_at, ?) WHERE id = ?', Date.now(), row.user_id);
+      run('DELETE FROM email_verifications WHERE user_id = ?', row.user_id);
+      return { ok: true };
+    });
+  },
+  /** Sends a new link, first correcting the address if a different one is given. */
+  'POST /api/verify/send'(ctx) {
+    const { user } = admin(ctx);
+    need(!user.verified_at, 'Your email is already confirmed.');
+    need(emailReady, 'Email is not set up on this server yet.', 503);
+    const email = str(ctx.body.email, 254).toLowerCase();
+    needEmail(email);
+    need(allowed(`verify-send:${user.id}`, 5, 3_600_000), 'Too many emails sent. Try again in an hour.', 429);
+    if (email !== user.email) {
+      need(!get('SELECT 1 AS x FROM users WHERE email = ?', email), 'Another account already uses that email.', 409);
+      tx(() => { // links sent to the old address must stop working
+        run('UPDATE users SET email = ? WHERE id = ?', email, user.id);
+        run('DELETE FROM password_resets WHERE user_id = ?', user.id);
+        run('DELETE FROM email_verifications WHERE user_id = ?', user.id);
+      });
+    }
+    startVerification(user.id, email);
+    return { ok: true };
+  },
+
   'POST /api/logout'({ req, res }) { endSession(req, res); return { ok: true }; },
 
   'GET /api/me'(ctx) {
     const { user, org, plan } = admin(ctx);
     return {
-      email: user.email, company: org.name, onboarded: !!org.onboarded, joinCode: org.join_code, plan,
+      email: user.email, needsVerifying: emailReady && !user.verified_at, company: org.name, onboarded: !!org.onboarded, joinCode: org.join_code, plan,
       policy: JSON.parse(org.policy), slackConnected: !!org.slack_webhook, seatsUsed: seatsUsed(org.id), sample: hasSample(org.id),
       billing: { interval: org.billing_interval, periodEnd: org.period_end, cancelling: !!org.cancel_at_period_end, portal: !!org.stripe_customer_id },
     };
@@ -306,5 +350,6 @@ export const routes = {
 export function cleanUp() {
   run('DELETE FROM sessions WHERE expires_at < ?', Date.now());
   run('DELETE FROM password_resets WHERE expires_at < ?', Date.now());
+  run('DELETE FROM email_verifications WHERE expires_at < ?', Date.now());
   run('DELETE FROM events WHERE created_at < ?', Date.now() - 366 * DAY);
 }

@@ -23,13 +23,17 @@ db.exec(`
 
   CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY, org_id TEXT NOT NULL REFERENCES orgs(id) ON DELETE CASCADE,
-    email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, created_at INTEGER NOT NULL
+    email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, created_at INTEGER NOT NULL, verified_at INTEGER
   );
   CREATE TABLE IF NOT EXISTS sessions (
     token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL
   );
   CREATE TABLE IF NOT EXISTS password_resets (
     token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS email_verifications (
+    token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    email TEXT NOT NULL, expires_at INTEGER NOT NULL
   );
   CREATE TABLE IF NOT EXISTS emails_sent (
     org_id TEXT NOT NULL REFERENCES orgs(id) ON DELETE CASCADE, kind TEXT NOT NULL, sent_at INTEGER NOT NULL,
@@ -59,6 +63,11 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS events_org_time ON events(org_id, created_at);
 `);
+
+// Databases created before email verification existed.
+if (!db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'verified_at')) {
+  db.exec('ALTER TABLE users ADD COLUMN verified_at INTEGER');
+}
 
 const cache = new Map();
 const prepare = (sql) => cache.get(sql) || (cache.set(sql, db.prepare(sql)), cache.get(sql));

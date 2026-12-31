@@ -38,7 +38,7 @@ export function endSession(req, res) {
 export function currentUser(req) {
   const token = readCookie(req);
   return token && get(
-    'SELECT u.id, u.email, u.org_id FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?',
+    'SELECT u.id, u.email, u.org_id, u.verified_at FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?',
     hashToken(token), Date.now(),
   );
 }

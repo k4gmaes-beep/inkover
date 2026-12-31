@@ -112,6 +112,7 @@ th:last-child, td:last-child { padding-right: 0; }
 .app section.plan { margin: 0; }
 .app > h1 { margin-bottom: 1em; }
 .notice { background: var(--marker); padding: 11px 0; }
+.notice.plain { background: var(--sheet); border-bottom: 1px solid var(--line); }
 .notice .wrap { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline; }
 .rule { display: grid; grid-template-columns: 1fr 230px; gap: 4px 24px; align-items: center; padding: 13px 0; border-bottom: 1px solid var(--line); }
 .rule label { margin: 0; }

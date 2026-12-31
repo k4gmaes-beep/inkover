@@ -35,8 +35,15 @@ async function send(to, { subject, lines, button, link, after = [] }) {
   if (!res.ok) throw new Error(`Email provider returned ${res.status}: ${(await res.text()).slice(0, 200)}`);
 }
 
-// Addresses are not verified at signup, so nothing a stranger typed (such as a
+// Anyone can type any address at signup, so nothing else they typed (such as a
 // company name) is repeated in these messages. That keeps them useless for spam.
+export const sendVerify = (to, token) => send(to, {
+  subject: 'Confirm your email for Inkover',
+  lines: ['Confirm this address so we can reach you about your Inkover account. The link works for 3 days.'],
+  button: 'Confirm email',
+  link: `${APP_URL}/verify#${token}`,
+  after: ['If you didn’t sign up for Inkover, ignore this email and you won’t get trial emails from us.'],
+});
 export const sendReset = (to, token) => send(to, {
   subject: 'Reset your Inkover password',
   lines: ['Use this link to choose a new password. It works once, for the next hour.'],

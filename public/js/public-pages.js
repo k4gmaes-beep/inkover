@@ -175,6 +175,41 @@ export function reset({ root, me, go }) {
   });
 }
 
+/** Landing page for the emailed link. A button, because mail scanners open links on their own. */
+export function verify({ root, me, go }) {
+  const token = location.hash.slice(1);
+  if (me && !me.needsVerifying) return go('/app');
+  if (!token) return go(me ? '/confirm-email' : '/login');
+  root.innerHTML = shell(me, html`<div class="narrow">
+    <h1>Confirm your email</h1><p>This confirms the address is yours, so we can reach you about your account.</p>
+    <form><p class="error" role="alert"></p><button class="main">Confirm email</button></form>
+    <p class="small actions">Didn’t sign up? Close this page and nothing changes.</p></div>`);
+  onSubmit($('form'), async () => {
+    await api('POST', '/verify', { token });
+    history.replaceState(null, '', '/verify');
+    await go(me ? '/app' : '/login');
+    say(me ? 'Email confirmed.' : 'Email confirmed. Log in to continue.');
+  });
+}
+export function confirmEmail({ root, me, go }) {
+  if (!me.needsVerifying) return go('/app');
+  root.innerHTML = shell(me, html`<div class="narrow">
+    <h1>Confirm your email</h1>
+    <p>Open the link we sent to <strong>${me.email}</strong>. Until then you won’t get reminders before your trial ends.</p>
+    <p>No email? Check spam, or correct the address and send it again.</p>
+    <form>
+      <div class="field"><label for="email">Work email</label><input id="email" name="email" type="email" required value="${me.email}" autocomplete="email"></div>
+      <p class="error" role="alert"></p>
+      <button class="main">Send again</button>
+    </form>
+    <p class="small actions"><a href="/app">Back to dashboard</a></p></div>`);
+  onSubmit($('form'), async (f) => {
+    await api('POST', '/verify/send', { email: f.get('email') });
+    await go('/confirm-email');
+    say(`Sent to ${f.get('email')}.`);
+  });
+}
+
 /** With a store listing, people add it in one click and type the code. Until then they load the zip. */
 export const installSteps = (joinCode, storeUrl) => (storeUrl
   ? html`<ol>

@@ -57,7 +57,7 @@ Prices are sent from `server/plans.js`, so there are no products to create. A Do
 
 ## Email
 
-Password resets, plus two trial emails: one in the last two days and one when the trial ends. Each is sent once, and only to companies that have not paid. Without a key, development prints emails to the terminal.
+Address confirmation, password resets, and two trial emails: one in the last two days and one when the trial ends. Trial emails are sent once, and only to confirmed addresses at companies that have not paid. People can use the app before confirming, and can correct a mistyped address. Completing a password reset also confirms the address. Without a key, development prints emails to the terminal.
 
 1. Create an account at resend.com and verify your sending domain there.
 2. Set `EMAIL_API_KEY` and `EMAIL_FROM`.
@@ -76,7 +76,6 @@ Upload `dist/inkover-store.zip`. This copy has no company built in, so people ty
 
 - Publish the extension to the Chrome Web Store. "Load unpacked" is fine for pilots only. Store review will ask about access to AI sites.
 - Test on the live AI sites and repeat regularly. Sites change their editors.
-- Verify email addresses at signup. Today an account can be created with an address the person does not own.
 - Add terms, a privacy policy, and advice for customers on telling staff. Some countries require notice or consultation before monitoring.
 - Back up the SQLite file. The rate limiter is in memory, so run one server process.
 

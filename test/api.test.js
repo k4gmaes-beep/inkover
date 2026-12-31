@@ -55,6 +55,14 @@ function client() {
     return { status: res.status, data, headers: res.headers };
   };
 }
+/** Waits for the next email to this address whose subject matches. */
+async function nextMail(to, subject, seen = 0) {
+  const match = () => mail.filter((m) => m.to[0] === to && subject.test(m.subject));
+  for (let i = 0; i < 100 && match().length <= seen; i++) await new Promise((r) => setTimeout(r, 10));
+  assert.ok(match().length > seen, `no "${subject}" email to ${to}`);
+  return match().at(-1);
+}
+const linkToken = (m) => /\/(?:reset|verify)#([\w-]+)/.exec(m.text)[1];
 let n = 0;
 async function org() {
   const c = client();
@@ -166,18 +174,15 @@ test('password reset: one use, expires, signs out other sessions, reveals nothin
   const c = await org();
   const email = `u${n}@example.com`;
   const anon = client();
+  let asked = 0;
   const ask = async () => {
-    const before = mail.length;
     assert.equal((await anon('POST', '/api/forgot', { email })).status, 200);
-    for (let i = 0; i < 50 && mail.length === before; i++) await new Promise((r) => setTimeout(r, 10));
-    return mail.at(-1);
+    return nextMail(email, /Reset/, asked++);
   };
-  const count = mail.length;
   assert.deepEqual((await anon('POST', '/api/forgot', { email: 'nobody@example.com' })).data, { ok: true });
   const m = await ask();
-  assert.equal(mail.length, count + 1);
-  assert.deepEqual(m.to, [email]);
-  const token = /\/reset#([\w-]+)/.exec(m.text)[1];
+  assert.ok(!mail.some((x) => x.to[0] === 'nobody@example.com'));
+  const token = linkToken(m);
   assert.ok(!JSON.stringify(db.all('SELECT * FROM password_resets')).includes(token));
 
   assert.equal((await anon('POST', '/api/reset', { token, password: 'short' })).status, 400);
@@ -187,9 +192,33 @@ test('password reset: one use, expires, signs out other sessions, reveals nothin
   assert.equal((await anon('POST', '/api/login', { email, password: 'long enough pw' })).status, 401);
   assert.equal((await anon('POST', '/api/login', { email, password: 'a brand new pw' })).status, 200);
 
-  const second = /\/reset#([\w-]+)/.exec((await ask()).text)[1];
+  assert.equal((await anon('GET', '/api/me')).data.needsVerifying, false); // the reset proved the address
+
+  const second = linkToken(await ask());
   db.run('UPDATE password_resets SET expires_at = 1');
   assert.equal((await anon('POST', '/api/reset', { token: second, password: 'another long pw' })).status, 400);
+});
+
+test('email verification: works signed out, once; correcting the address kills old links', async () => {
+  const c = await org(); const typo = `u${n}@example.com`; const right = `right${n}@example.com`;
+  assert.equal((await c('GET', '/api/me')).data.needsVerifying, true);
+  assert.equal((await c('GET', '/api/overview')).status, 200); // not locked out meanwhile
+  const oldVerify = linkToken(await nextMail(typo, /Confirm/));
+  await client()('POST', '/api/forgot', { email: typo });
+  const oldReset = linkToken(await nextMail(typo, /Reset/));
+
+  assert.equal((await c('POST', '/api/verify/send', { email: 'u1@example.com' })).status, 409);
+  assert.equal((await client()('POST', '/api/verify/send', { email: right })).status, 401);
+  assert.equal((await c('POST', '/api/verify/send', { email: right })).status, 200);
+  assert.equal((await client()('POST', '/api/verify', { token: oldVerify })).status, 400);
+  assert.equal((await client()('POST', '/api/reset', { token: oldReset, password: 'taking it over' })).status, 400);
+
+  const token = linkToken(await nextMail(right, /Confirm/));
+  assert.equal((await client()('POST', '/api/verify', { token })).status, 200);
+  assert.equal((await client()('POST', '/api/verify', { token })).status, 400);
+  const me = (await c('GET', '/api/me')).data;
+  assert.deepEqual([me.email, me.needsVerifying], [right, false]);
+  assert.equal((await c('POST', '/api/verify/send', { email: 'other@example.com' })).status, 400); // locked once confirmed
 });
 
 test('trial emails go out once each, retry after failure, and skip paying companies', async () => {
@@ -198,10 +227,14 @@ test('trial emails go out once each, retry after failure, and skip paying compan
   db.run("UPDATE orgs SET status = 'canceled'"); // only the companies below matter
   const c = await org(); const email = `u${n}@example.com`;
   const paid = await org(); db.run("UPDATE orgs SET status = 'active', plan = 'starter' WHERE id = ?", paid.id);
+  const trialMail = () => mail.filter((m) => /trial/.test(m.subject)).length;
+  const verified = (o) => db.run('UPDATE users SET verified_at = 1 WHERE org_id = ?', o.id);
+  verified(c); verified(paid);
+  await org(); // never confirmed, so it must get nothing
   const mine = () => mail.filter((m) => m.to[0] === email && /trial/.test(m.subject)).map((m) => m.subject);
-  const total = mail.length;
+  const total = trialMail();
   await sendReminders();
-  assert.equal(mail.length, total); // 7 days left: too early
+  assert.equal(trialMail(), total); // 7 days left: too early
   const later = Date.now() + 5.5 * DAY;
   mailDown = true; await sendReminders(later); mailDown = false;
   assert.deepEqual(mine(), []);
@@ -209,9 +242,10 @@ test('trial emails go out once each, retry after failure, and skip paying compan
   assert.deepEqual(mine(), ['Your Inkover trial ends in 2 days']);
   for (const d of [6.5, 7.1, 8]) await sendReminders(Date.now() + d * DAY);
   assert.deepEqual(mine(), ['Your Inkover trial ends in 2 days', 'Your Inkover trial has ended']);
-  const old = await org(); const seen = mail.length;
+  assert.equal(trialMail(), total + 2, 'nobody else was emailed');
+  const old = await org(); verified(old); const seen = trialMail();
   await sendReminders(Date.now() + 30 * DAY);
-  assert.equal(mail.length, seen, 'long-expired trials are left alone');
+  assert.equal(trialMail(), seen, 'long-expired trials are left alone');
   assert.ok(old.id && c.id && !mail.some((m) => /Co \d/.test(m.text)));
 });
 

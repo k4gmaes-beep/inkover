@@ -17,7 +17,7 @@ function stats(orgId) {
 export async function sendReminders(now = Date.now()) {
   const due = (kind, from, to) => all(
     `SELECT o.id, o.trial_ends_at, u.email FROM orgs o JOIN users u ON u.org_id = o.id
-     WHERE o.status = 'trial' AND o.trial_ends_at > ? AND o.trial_ends_at <= ?
+     WHERE o.status = 'trial' AND u.verified_at IS NOT NULL AND o.trial_ends_at > ? AND o.trial_ends_at <= ?
        AND NOT EXISTS (SELECT 1 FROM emails_sent s WHERE s.org_id = o.id AND s.kind = ?)`, from, to, kind,
   ).map((o) => ({ ...o, kind }));
   const queue = [
