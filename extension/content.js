@@ -69,16 +69,29 @@
     return el?.closest?.('textarea, [contenteditable="true"], [contenteditable="plaintext-only"]') || null;
   }
   const readEditor = (el) => (el.matches('textarea') ? el.value : el.innerText);
-  function insert(el, text, { replaceAll = false } = {}) {
+  const selectionSettled = () => new Promise((resolve) => {
+    document.addEventListener('selectionchange', () => setTimeout(resolve), { once: true });
+    setTimeout(resolve, 100); // the selection may already have been right
+  });
+  async function insert(el, text, { replaceAll = false } = {}) {
+    el.focus();
+    if (replaceAll) {
+      if (el.matches('textarea')) el.select();
+      else {
+        // Editors such as Lexical keep their own copy of the selection and
+        // update it on this event. Inserting sooner would leave the old text.
+        const settled = selectionSettled();
+        document.getSelection().selectAllChildren(el);
+        await settled;
+      }
+    }
     inserting = true;
     try {
-      el.focus();
-      if (replaceAll) {
-        if (el.matches('textarea')) el.select();
-        else document.getSelection().selectAllChildren(el);
-      }
-      // execCommand keeps the site's own editor state and undo history correct.
-      document.execCommand('insertText', false, text);
+      // Rich editors handle a paste themselves, which keeps line breaks and undo right.
+      const data = new DataTransfer();
+      data.setData('text/plain', text);
+      const unhandled = el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+      if (unhandled) document.execCommand('insertText', false, text);
     } finally { inserting = false; }
   }
 
@@ -136,9 +149,14 @@
     stop(e);
     const what = describe(result.findings.filter((f) => f.action !== 'allow'));
     const buttons = [['Remove it', () => {
-      log(result, 'redact');
-      insert(el, result.redacted, { replaceAll: true });
-      show('Details removed', 'Check the message, then send it.', [], { timeout: 6000 });
+      insert(el, result.redacted, { replaceAll: true }).then(() => {
+        // Never claim it worked without looking: sites change their editors.
+        if (decide(readEditor(el), policy, approved).action !== 'allow') {
+          return show('Please remove it yourself', `This page did not accept the change. The message still contains: ${what}.`, [['OK', () => el.focus()]]);
+        }
+        log(result, 'redact');
+        show('Details removed', 'Check the message, then send it.', [], { timeout: 6000 });
+      });
     }]];
     if (result.action === 'warn') {
       buttons.push(['Keep it', () => { approve(result); show('OK', 'Press send again.', [], { timeout: 5000 }); }]);

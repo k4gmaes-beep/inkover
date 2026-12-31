@@ -18,6 +18,12 @@ npm test
 
 `test/e2e.mjs` also drives the real extension in Chromium. It needs Playwright; see the top of the file.
 
+`test/editors` runs the extension against ProseMirror, Lexical and Quill, the kinds of rich text editor AI sites use. Run it after any change to `extension/content.js`:
+
+```bash
+cd test/editors && npm install && npm test
+```
+
 ## How it fits together
 
 ```
