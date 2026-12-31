@@ -23,8 +23,8 @@ It works on 16 AI sites, including ChatGPT, Claude and Gemini. When someone past
 
 WHAT IT LOOKS FOR
 • Passwords, API keys and database logins
-• Card numbers and IBANs
-• US Social Security numbers
+• Card numbers, IBANs, and US bank account and routing numbers
+• US Social Security numbers and tax IDs, UK National Insurance numbers, Emirates IDs
 • Email addresses and phone numbers
 • Your own terms, such as client names and project codenames
 
@@ -92,7 +92,7 @@ The content scripts run only on 16 named AI chat sites. They must read text as i
 | Tick | Why |
 | --- | --- |
 | Personally identifiable information | The user's name is sent to us. Emails, phone numbers and ID numbers are recognised locally. |
-| Financial and payment information | Card numbers and IBANs are recognised locally. |
+| Financial and payment information | Card, IBAN and US bank numbers are recognised locally. |
 | Authentication information | Passwords and keys are recognised locally. |
 | Personal communications | Messages to AI tools are read locally. |
 | Web history | Which supported AI sites are opened, and when, is sent to us. |
