@@ -34,6 +34,7 @@ background  syncs, retries            SQLite, sessions, Stripe          no build
 | `extension/content.js` | Intercepts paste, drop, Enter, Send and file selection on those sites. |
 | `server/plans.js` | Prices, limits, trial length and what each plan unlocks. |
 | `server/billing.js` | Stripe Checkout, plan changes, customer portal, webhooks. |
+| `server/email.js`, `server/reminders.js` | Email wording and sending, and when trial emails go out. |
 | `server/api.js` | Every API route. Each query is scoped to the signed-in company. |
 | `public/` | Web app, plain ES modules. |
 
@@ -54,6 +55,15 @@ Prompt text never reaches the server. The extension sends the tool, action, cate
 
 Prices are sent from `server/plans.js`, so there are no products to create. A Dockerfile is included; mount a volume at `/data`.
 
+## Email
+
+Password resets, plus two trial emails: one in the last two days and one when the trial ends. Each is sent once, and only to companies that have not paid. Without a key, development prints emails to the terminal.
+
+1. Create an account at resend.com and verify your sending domain there.
+2. Set `EMAIL_API_KEY` and `EMAIL_FROM`.
+
+If email is down, `npm run reset-password -- someone@company.com` sets a temporary password.
+
 ## Publish to the Chrome Web Store
 
 ```bash
@@ -66,7 +76,7 @@ Upload `dist/inkover-store.zip`. This copy has no company built in, so people ty
 
 - Publish the extension to the Chrome Web Store. "Load unpacked" is fine for pilots only. Store review will ask about access to AI sites.
 - Test on the live AI sites and repeat regularly. Sites change their editors.
-- Add email: verification, self-service password reset, trial reminders. Until then: `npm run reset-password -- someone@company.com`.
+- Verify email addresses at signup. Today an account can be created with an address the person does not own.
 - Add terms, a privacy policy, and advice for customers on telling staff. Some countries require notice or consultation before monitoring.
 - Back up the SQLite file. The rate limiter is in memory, so run one server process.
 

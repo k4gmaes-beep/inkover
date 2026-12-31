@@ -5,6 +5,7 @@ import { all, get, run, tx } from './db.js';
 import { allowed, checkPassword, currentDevice, currentUser, endSession, hashPassword, hashToken, newToken, startSession } from './auth.js';
 import { access, PLANS, TRIAL_DAYS } from './plans.js';
 import * as billing from './billing.js';
+import { emailReady, sendReset } from './email.js';
 import { clearSample, hasSample, loadSample } from './sample.js';
 
 const { ACTIONS, CATEGORIES, DEFAULT_POLICY } = globalThis.InkoverDetect;
@@ -14,6 +15,7 @@ const DAY = 86_400_000;
 export class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
 const need = (ok, message, status = 400) => { if (!ok) throw new HttpError(status, message); };
 const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+const needPassword = (p) => need(typeof p === 'string' && p.length >= 10 && p.length <= 200, 'Use a password with at least 10 characters.');
 const newJoinCode = () => Array.from({ length: 10 }, () => 'ABCDEFGHJKMNPQRSTVWXYZ23456789'[randomInt(30)]).join('');
 
 // ---------- helpers ----------
@@ -73,7 +75,7 @@ export const routes = {
     const company = str(body.company, 80);
     need(company, 'Enter your company name.');
     need(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email), 'Enter a valid email address.');
-    need(typeof body.password === 'string' && body.password.length >= 10 && body.password.length <= 200, 'Use a password with at least 10 characters.');
+    needPassword(body.password);
     need(!get('SELECT 1 AS x FROM users WHERE email = ?', email), 'An account with this email already exists. Log in instead.', 409);
     const hash = await hashPassword(body.password);
     const [orgId, userId, now] = [randomUUID(), randomUUID(), Date.now()];
@@ -97,6 +99,39 @@ export const routes = {
     const user = get('SELECT * FROM users WHERE email = ?', email);
     need(await checkPassword(String(body.password || '').slice(0, 200), user?.password_hash), 'That email and password do not match.', 401);
     startSession(res, user.id);
+    return { ok: true };
+  },
+
+  'POST /api/forgot'({ body, ip }) {
+    need(emailReady, 'Password reset email is not set up on this server yet. Contact support.', 503);
+    const email = str(body.email, 254).toLowerCase();
+    need(allowed(`forgot:${ip}`, 20, 3_600_000), 'Too many attempts. Try again in an hour.', 429);
+    const user = get('SELECT id, email FROM users WHERE email = ?', email);
+    // Same answer either way, and not awaited, so neither the reply nor its timing shows who has an account.
+    if (user && allowed(`forgot:${email}`, 3, 3_600_000)) {
+      const token = newToken();
+      run('INSERT INTO password_resets VALUES (?, ?, ?)', hashToken(token), user.id, Date.now() + 3_600_000);
+      sendReset(user.email, token).catch((err) => console.error('reset email failed', err.message));
+    }
+    return { ok: true };
+  },
+  async 'POST /api/reset'({ body, ip, res }) {
+    need(allowed(`reset:${ip}`, 30, 3_600_000), 'Too many attempts. Try again in an hour.', 429);
+    needPassword(body.password);
+    const token = hashToken(str(body.token, 100));
+    const find = () => get('SELECT user_id FROM password_resets WHERE token_hash = ? AND expires_at > ?', token, Date.now());
+    const expired = 'This link has expired or was already used. Ask for a new one.';
+    need(find(), expired);
+    const hash = await hashPassword(body.password);
+    const userId = tx(() => {
+      const row = find(); // checked again: another request may have used it meanwhile
+      need(row, expired);
+      run('UPDATE users SET password_hash = ? WHERE id = ?', hash, row.user_id);
+      run('DELETE FROM password_resets WHERE user_id = ?', row.user_id);
+      run('DELETE FROM sessions WHERE user_id = ?', row.user_id); // signs out everywhere
+      return row.user_id;
+    });
+    startSession(res, userId);
     return { ok: true };
   },
 
@@ -270,5 +305,6 @@ export const routes = {
 /** Housekeeping: expired sessions, and events past the longest history any plan offers. */
 export function cleanUp() {
   run('DELETE FROM sessions WHERE expires_at < ?', Date.now());
+  run('DELETE FROM password_resets WHERE expires_at < ?', Date.now());
   run('DELETE FROM events WHERE created_at < ?', Date.now() - 366 * DAY);
 }

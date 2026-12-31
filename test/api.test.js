@@ -10,9 +10,14 @@ import { join } from 'node:path';
 const PORT = 3907;
 const BASE = `http://localhost:${PORT}`;
 const calls = [];
+const mail = []; let mailDown = false;
 let sub = null;
 const stripe = createServer(async (req, res) => {
   let body = ''; for await (const c of req) body += c;
+  if (req.url === '/emails') {
+    if (!mailDown) mail.push(JSON.parse(body));
+    res.writeHead(mailDown ? 500 : 200); return res.end('{}');
+  }
   const p = Object.fromEntries(new URLSearchParams(body));
   calls.push({ method: req.method, url: req.url, p });
   let out;
@@ -31,17 +36,19 @@ const stripe = createServer(async (req, res) => {
 let app; let db;
 before(async () => {
   await new Promise((r) => stripe.listen(3908, r));
-  Object.assign(process.env, { PORT, APP_URL: BASE, DATABASE_PATH: ':memory:', STRIPE_SECRET_KEY: 'sk_x', STRIPE_WEBHOOK_SECRET: 'whsec_x', STRIPE_API_BASE: 'http://localhost:3908' });
+  Object.assign(process.env, { PORT, TRUST_PROXY: '1', APP_URL: BASE, DATABASE_PATH: ':memory:', STRIPE_SECRET_KEY: 'sk_x', STRIPE_WEBHOOK_SECRET: 'whsec_x', STRIPE_API_BASE: 'http://localhost:3908', EMAIL_API_KEY: 're_x', EMAIL_FROM: 'Inkover <hi@example.com>', EMAIL_API_BASE: 'http://localhost:3908' });
   ({ server: app } = await import('../server/index.js'));
   if (!app.listening) await new Promise((r) => app.once('listening', r));
   db = await import('../server/db.js');
 });
 after(() => { app.close(); app.closeAllConnections(); stripe.close(); stripe.closeAllConnections(); });
 
+let ips = 0;
 function client() {
   let cookie = '';
+  const ip = `10.0.${++ips >> 8}.${ips & 255}`; // each client is its own visitor to the rate limiter
   return async (method, path, body, headers = {}) => {
-    const res = await fetch(BASE + path, { method, headers: { origin: BASE, cookie, ...headers }, body: body && JSON.stringify(body) });
+    const res = await fetch(BASE + path, { method, headers: { origin: BASE, cookie, 'x-forwarded-for': ip, ...headers }, body: body && JSON.stringify(body) });
     const set = res.headers.get('set-cookie'); if (set) cookie = set.split(';')[0];
     const text = await res.text();
     let data; try { data = JSON.parse(text); } catch { data = text; }
@@ -146,6 +153,66 @@ test('store build carries no company code', async () => {
   const manifest = JSON.parse(files['manifest.json']);
   for (const f of Object.values(manifest.icons)) assert.ok(files[f]);
   assert.equal(zip(files).subarray(30, 43).toString(), 'manifest.json'); // at the root, as the store requires
+});
+
+test('signup is rate limited per visitor', async () => {
+  const c = client();
+  const codes = [];
+  for (let i = 0; i < 11; i++) codes.push((await c('POST', '/api/signup', { email: 'bad' })).status);
+  assert.deepEqual([codes[9], codes[10]], [400, 429]);
+});
+
+test('password reset: one use, expires, signs out other sessions, reveals nothing', async () => {
+  const c = await org();
+  const email = `u${n}@example.com`;
+  const anon = client();
+  const ask = async () => {
+    const before = mail.length;
+    assert.equal((await anon('POST', '/api/forgot', { email })).status, 200);
+    for (let i = 0; i < 50 && mail.length === before; i++) await new Promise((r) => setTimeout(r, 10));
+    return mail.at(-1);
+  };
+  const count = mail.length;
+  assert.deepEqual((await anon('POST', '/api/forgot', { email: 'nobody@example.com' })).data, { ok: true });
+  const m = await ask();
+  assert.equal(mail.length, count + 1);
+  assert.deepEqual(m.to, [email]);
+  const token = /\/reset#([\w-]+)/.exec(m.text)[1];
+  assert.ok(!JSON.stringify(db.all('SELECT * FROM password_resets')).includes(token));
+
+  assert.equal((await anon('POST', '/api/reset', { token, password: 'short' })).status, 400);
+  const tries = await Promise.all([1, 2].map(() => client()('POST', '/api/reset', { token, password: 'a brand new pw' })));
+  assert.deepEqual(tries.map((r) => r.status).sort(), [200, 400]);
+  assert.equal((await c('GET', '/api/me')).status, 401);
+  assert.equal((await anon('POST', '/api/login', { email, password: 'long enough pw' })).status, 401);
+  assert.equal((await anon('POST', '/api/login', { email, password: 'a brand new pw' })).status, 200);
+
+  const second = /\/reset#([\w-]+)/.exec((await ask()).text)[1];
+  db.run('UPDATE password_resets SET expires_at = 1');
+  assert.equal((await anon('POST', '/api/reset', { token: second, password: 'another long pw' })).status, 400);
+});
+
+test('trial emails go out once each, retry after failure, and skip paying companies', async () => {
+  const { sendReminders } = await import('../server/reminders.js');
+  const DAY = 86_400_000;
+  db.run("UPDATE orgs SET status = 'canceled'"); // only the companies below matter
+  const c = await org(); const email = `u${n}@example.com`;
+  const paid = await org(); db.run("UPDATE orgs SET status = 'active', plan = 'starter' WHERE id = ?", paid.id);
+  const mine = () => mail.filter((m) => m.to[0] === email && /trial/.test(m.subject)).map((m) => m.subject);
+  const total = mail.length;
+  await sendReminders();
+  assert.equal(mail.length, total); // 7 days left: too early
+  const later = Date.now() + 5.5 * DAY;
+  mailDown = true; await sendReminders(later); mailDown = false;
+  assert.deepEqual(mine(), []);
+  await Promise.all([sendReminders(later), sendReminders(later)]);
+  assert.deepEqual(mine(), ['Your Inkover trial ends in 2 days']);
+  for (const d of [6.5, 7.1, 8]) await sendReminders(Date.now() + d * DAY);
+  assert.deepEqual(mine(), ['Your Inkover trial ends in 2 days', 'Your Inkover trial has ended']);
+  const old = await org(); const seen = mail.length;
+  await sendReminders(Date.now() + 30 * DAY);
+  assert.equal(mail.length, seen, 'long-expired trials are left alone');
+  assert.ok(old.id && c.id && !mail.some((m) => /Co \d/.test(m.text)));
 });
 
 test('seat limit is enforced', async () => {

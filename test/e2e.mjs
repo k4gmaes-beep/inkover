@@ -11,7 +11,8 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const PORT = 3911; const BASE = `http://localhost:${PORT}`;
 const SHOTS = process.env.SHOTS; if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const tmp = mkdtempSync(join(tmpdir(), 'ink-e2e-'));
-const server = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server/index.js'], { env: { ...process.env, PORT, APP_URL: BASE, DATABASE_PATH: join(tmp, 'x.db') }, stdio: 'inherit' });
+const server = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server/index.js'], { env: { ...process.env, PORT, APP_URL: BASE, DATABASE_PATH: join(tmp, 'x.db') }, stdio: ['ignore', 'pipe', 'inherit'] });
+let output = ''; server.stdout.on('data', (d) => { output += d; });
 const errors = [];
 let ctx; let store;
 try {
@@ -20,7 +21,7 @@ try {
   // ---- web app ----
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 });
-  page.on('console', (m) => m.type() === 'error' && !/401/.test(m.text()) && errors.push(m.text()));
+  page.setDefaultTimeout(8000); page.on('console', (m) => m.type() === 'error' && !/401/.test(m.text()) && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
   const shot = async (name) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage: true }); };
   const narrow = async (name) => {
@@ -46,6 +47,18 @@ try {
   await page.click('.tabs >> text=People'); await page.waitForSelector('#link');
   const link = await page.inputValue('#link');
   await page.click('#clear-sample'); await page.waitForSelector('text=0 people of 10');
+
+  // ---- password reset, with the link taken from the email printed in development ----
+  const guest = await (await browser.newContext()).newPage();
+  guest.setDefaultTimeout(8000); guest.on('pageerror', (e) => errors.push(e.message));
+  await guest.goto(`${BASE}/login`); await guest.click('text=Forgot your password?'); await guest.waitForSelector('text=Reset your password');
+  await guest.fill('#email', 'sam@alder.test'); await guest.click('text=Send link'); await guest.waitForSelector('text=Check your email');
+  if (SHOTS) await guest.screenshot({ path: join(SHOTS, 'forgot.png') });
+  await guest.goto(/http\S+\/reset#\S+/.exec(output)[0]); await guest.fill('#password', 'a brand new password');
+  if (SHOTS) await guest.screenshot({ path: join(SHOTS, 'reset.png') });
+  await guest.click('text=Save password'); await guest.waitForSelector('text=Password changed.'); await guest.waitForSelector('.tabs');
+  await page.goto(`${BASE}/app`); await page.waitForSelector('h1:text-is("Log in")'); // signed out elsewhere
+  await page.fill('#email', 'sam@alder.test'); await page.fill('#password', 'a brand new password'); await page.click('button.main'); await page.waitForSelector('.tabs');
 
   // ---- extension ----
   const zip = join(tmp, 'x.zip');

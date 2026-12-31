@@ -7,6 +7,8 @@ const ROUTES = [
   [/^\/pricing$/, pub.pricing, 'Pricing'],
   [/^\/signup$/, pub.signup, 'Start your free trial'],
   [/^\/login$/, pub.login, 'Log in'],
+  [/^\/forgot$/, pub.forgot, 'Reset your password'],
+  [/^\/reset$/, pub.reset, 'Choose a new password'],
   [/^\/join\/([A-Z0-9]+)$/, pub.join, 'Set up Inkover'],
   [/^\/checkout-test$/, pub.checkoutTest, 'Test checkout', 'account'],
   [/^\/onboarding$/, app.onboarding, 'Set up', 'account'],

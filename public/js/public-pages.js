@@ -1,4 +1,4 @@
-import { $, $$, api, date, demoView, html, money, mountDemo, onClick, onSubmit, TOOLS } from './lib.js';
+import { $, $$, api, date, demoView, html, money, mountDemo, onClick, onSubmit, say, TOOLS } from './lib.js';
 
 const DEMO_POLICY = globalThis.InkoverDetect.DEFAULT_POLICY;
 
@@ -134,8 +134,45 @@ export function login({ root, go }) {
       <p class="error" role="alert"></p>
       <button class="main">Log in</button>
     </form>
-    <p class="small actions">New here? <a href="/signup">Start a free trial</a></p></div>`);
+    <p class="small actions"><a href="/forgot">Forgot your password?</a></p>
+    <p class="small">New here? <a href="/signup">Start a free trial</a></p></div>`);
   onSubmit($('form'), async (f) => { await api('POST', '/login', Object.fromEntries(f)); go('/app'); });
+}
+
+export function forgot({ root, me }) {
+  root.innerHTML = shell(me, html`<div class="narrow">
+    <h1>Reset your password</h1><p>Enter your work email and we’ll send you a link.</p>
+    <form>
+      <div class="field"><label for="email">Work email</label><input id="email" name="email" type="email" required autocomplete="email"></div>
+      <p class="error" role="alert"></p>
+      <button class="main">Send link</button>
+    </form>
+    <p class="small actions"><a href="/login">Back to log in</a></p></div>`);
+  onSubmit($('form'), async (f) => {
+    await api('POST', '/forgot', Object.fromEntries(f));
+    $('.narrow').innerHTML = html`<h1 tabindex="-1">Check your email</h1>
+      <p>If ${f.get('email')} has an account, a link is on its way. It works for one hour.</p>
+      <p class="small muted">Nothing after a few minutes? Check spam, then <a href="/forgot">try again</a>.</p>`;
+    $('h1').focus();
+  });
+}
+export function reset({ root, me, go }) {
+  const token = location.hash.slice(1);
+  if (!token) return go('/forgot');
+  root.innerHTML = shell(me, html`<div class="narrow">
+    <h1>Choose a new password</h1><p>You’ll be signed out on your other devices.</p>
+    <form>
+      <div class="field"><label for="password">New password</label><input id="password" name="password" type="password" required minlength="10" autocomplete="new-password" aria-describedby="pw"><span id="pw" class="small muted">At least 10 characters.</span></div>
+      <p class="error" role="alert"></p>
+      <button class="main">Save password</button>
+    </form>
+    <p class="small actions"><a href="/forgot">Ask for a new link</a></p></div>`);
+  onSubmit($('form'), async (f) => {
+    await api('POST', '/reset', { token, password: f.get('password') });
+    history.replaceState(null, '', '/reset'); // drop the used link from history
+    await go('/app');
+    say('Password changed.');
+  });
 }
 
 /** With a store listing, people add it in one click and type the code. Until then they load the zip. */

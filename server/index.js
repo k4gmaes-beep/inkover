@@ -18,6 +18,7 @@ if (process.env.STRIPE_SECRET_KEY && !process.env.STRIPE_WEBHOOK_SECRET) {
 const { get, db } = await import('./db.js');
 const { routes, cleanUp, HttpError } = await import('./api.js');
 const { validSignature, handleWebhook, demoBilling } = await import('./billing.js');
+const { sendReminders } = await import('./reminders.js');
 const { extensionFiles, zip } = await import('./extension.js');
 
 const ROOT = fileURLToPath(new URL('../public/', import.meta.url));
@@ -112,6 +113,9 @@ export const server = createServer(async (req, res) => {
 
 cleanUp();
 setInterval(cleanUp, 6 * 3_600_000).unref();
+const remind = () => sendReminders().catch((err) => console.error('trial reminders failed', err));
+remind();
+setInterval(remind, 3_600_000).unref();
 server.listen(PORT, () => {
   console.log(`Inkover is running at ${APP_URL}`);
   if (demoBilling) console.log('No STRIPE_SECRET_KEY: checkout is simulated and no card is charged.');
