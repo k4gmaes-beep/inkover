@@ -64,6 +64,14 @@ export const SAMPLE = `Write a friendly reply to this customer:
 Our refund script connects with
 postgres://billing:Summer2026@db.internal:5432/prod
 so explain why it failed.`;
+export const ACCOUNTANT_SAMPLE = `Turn these notes into a polite email to the client:
+
+Hill Street Bakery LLC, EIN 12-3456789
+Owner: Dana Whitfield, SSN 219-09-9999
+Direct deposit: routing 021000021, account 123456789
+Reach her at dana@hillstreet.example
+
+Ask for the missing 1099 and confirm the refund account.`;
 
 /** Before/after panes, driven by the same engine the extension uses. */
 export function demoView(label = 'What ChatGPT gets') {
@@ -79,7 +87,7 @@ export function mountDemo(getPolicy, text = SAMPLE) {
     $('#demo-out').innerHTML = html`${r.parts.map((p) => (p.redacted ? html`<span class="inked">${p.text.slice(1, -1).replaceAll('_', ' ')}</span>` : p.text))}`;
     const types = typeNames(r.findings);
     $('#demo-found').innerHTML = !input.value.trim() ? '' : types.length
-      ? html`Found: ${types.map((t, i) => html`${i ? ' ' : ''}<mark>${t}</mark>`)}. With these rules the extension would <strong>${{ allow: 'allow it and log it', redact: 'remove the details and paste the rest', warn: 'ask the person first', block: 'stop the paste and offer the inked version' }[r.action]}</strong>.`
+      ? html`Found: ${types.map((t, i) => html`${i ? ' ' : ''}<mark>${t}</mark>`)}. With these rules the extension would <strong>${{ allow: 'allow it and log it', redact: 'remove the details and paste the rest', warn: 'ask the person first', block: 'stop the paste and offer a cleaned-up version' }[r.action]}</strong>.`
       : 'Nothing sensitive found, so this would paste normally.';
   };
   input.value = text;

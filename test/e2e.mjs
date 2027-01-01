@@ -37,7 +37,13 @@ try {
   }
   await page.goto(BASE); await page.waitForSelector('.inked'); await page.evaluate(() => document.fonts.ready);
   await shot('landing'); await narrow('landing');
+  await page.goto(`${BASE}/accountants`); await page.waitForSelector('.inked');
+  const cleaned = await page.textContent('#demo-out');
+  for (const token of ['EIN 1', 'SSN 1', 'ROUTING 1', 'BANK ACCOUNT 1', 'EMAIL 1']) assert.ok(cleaned.includes(token), token);
+  assert.ok(!/\d{6}/.test(cleaned), cleaned); await shot('accountants'); await narrow('accountants');
+  await page.goto(BASE); await page.waitForSelector('.inked');
   await page.click('text=Start 7-day free trial >> nth=0');
+  await page.waitForSelector('text=Early preview.'); await shot('signup');
   await page.fill('#company', 'Alder <b>& Co'); await page.fill('#email', 'sam@alder.test'); await page.fill('#password', 'long enough pw');
   await page.click('button.main');
   await page.waitForSelector('text=Step 1 of 4'); await shot('onboarding-1'); await narrow('onboarding-1');
@@ -46,6 +52,12 @@ try {
   await page.click('#next'); await page.waitForSelector('text=Step 4 of 4'); await shot('onboarding-4');
   await page.click('text=Go to my dashboard'); await page.waitForSelector('.feed'); await shot('activity'); await narrow('activity');
   for (const t of ['Rules', 'People', 'Report', 'Billing']) { await page.click(`.tabs >> text=${t}`); await page.waitForSelector(`h1:text-is("${t}")`); await shot(t.toLowerCase()); await narrow(t.toLowerCase()); }
+  // A live server before Stripe and email are connected: no dead ends.
+  await page.route('**/api/config', async (r) => { const res = await r.fetch(); await r.fulfill({ json: { ...(await res.json()), testCheckout: false, payments: 'off', email: false } }); });
+  await page.goto(`${BASE}/app/billing`); await page.waitForSelector('text=Paid plans aren’t open yet.');
+  assert.ok(await page.isDisabled('[data-plan=starter]')); await shot('billing-preview');
+  await page.goto(`${BASE}/forgot`); await page.waitForSelector('text=Password resets by email aren’t available yet'); assert.equal(await page.isVisible('#email'), false);
+  await page.unroute('**/api/config'); await page.goto(`${BASE}/app/billing`);
   await page.click('text=Choose Starter'); await page.waitForSelector('text=No card is charged'); await page.click('#pay');
   await page.waitForSelector('text=at $160 per year');
   await page.click('.tabs >> text=People'); await page.waitForSelector('#link');

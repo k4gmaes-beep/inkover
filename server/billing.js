@@ -63,7 +63,7 @@ async function syncSubscription(id) {
 export async function checkout({ org, email, plan, interval, appUrl }) {
   const p = PLANS[plan];
   if (demoBilling) return { url: `/checkout-test?plan=${plan}&interval=${interval}` };
-  if (!stripeReady) throw Object.assign(new Error('Payments are not set up on this server yet.'), { status: 503 });
+  if (!stripeReady) throw Object.assign(new Error('Paid plans aren’t open yet.'), { status: 503 });
   const price = { currency: 'usd', unit_amount: p[interval], recurring: { interval } };
 
   if (org.stripe_subscription_id && LIVE.includes(org.status)) {

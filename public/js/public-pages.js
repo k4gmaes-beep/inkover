@@ -1,4 +1,4 @@
-import { $, $$, api, date, demoView, html, money, mountDemo, onClick, onSubmit, say, TOOLS } from './lib.js';
+import { ACCOUNTANT_SAMPLE, $, $$, api, date, demoView, html, money, mountDemo, onClick, onSubmit, say, TOOLS } from './lib.js';
 
 const DEMO_POLICY = globalThis.BlotwardDetect.DEFAULT_POLICY;
 
@@ -11,19 +11,24 @@ export const shell = (me, main) => html`
     </nav>
   </div></header>
   <main id="main">${main}</main>
-  <footer><div class="wrap small muted">Blotward checks text in the browser. What your team writes is never sent to us. <a href="/privacy">Privacy</a> <a href="/terms">Terms</a></div></footer>`;
+  <footer><div class="wrap small muted">Blotward checks text in the browser. What your team writes is never sent to us. <a href="/privacy">Privacy</a> <a href="/terms">Terms</a> <a href="/accountants">For accountants</a></div></footer>`;
 
 const FEATURES = {
   starter: ['Up to 10 people', 'All 16 AI tools watched', 'Block, ask or remove, per type of data', 'Your own protected terms', 'AI policy and evidence report', '30 days of history'],
   team: ['Up to 50 people', 'Everything in Starter', 'Slack alert when something is blocked', 'CSV export for auditors', 'One year of history'],
 };
 
-export function plansView({ plans }, me, interval = 'year') {
+/** False on a live server that has no Stripe key yet. */
+export const canPay = (config) => config.payments !== 'off' || config.testCheckout;
+
+export function plansView(config, me, interval = 'year') {
+  const { plans } = config;
   const live = me?.plan.active && me.plan.state !== 'trial';
   return html`
     <fieldset class="segment"><legend class="skip">Billing period</legend>
       ${[['month', 'Monthly'], ['year', 'Yearly']].map(([v, l]) => html`<label><input type="radio" name="interval" value="${v}" ${v === interval ? html`checked` : ''}><span>${l}</span></label>`)}
     </fieldset>
+    ${me && !canPay(config) ? html`<p class="plans-note"><mark>Paid plans aren’t open yet.</mark> You can’t be charged, and your settings are kept.</p>` : ''}
     <p class="error" id="plan-error" role="alert"></p>
     <div class="plans">${Object.entries(plans).map(([key, p]) => {
       const current = live && me.plan.plan === key && me.billing.interval === interval;
@@ -35,7 +40,7 @@ export function plansView({ plans }, me, interval = 'year') {
           : `Or ${money(p.year)} a year, which saves ${money(p.month * 12 - p.year)}.`}</p>
         <ul>${FEATURES[key].map((f) => html`<li>${f}</li>`)}</ul>
         ${me
-          ? html`<button class="${key === 'starter' ? 'main' : ''}" data-plan="${key}" ${current ? html`disabled` : ''}>${current ? 'Your current plan' : live ? `Switch to ${p.name}, ${interval === 'year' ? 'yearly' : 'monthly'}` : `Choose ${p.name}`}</button>`
+          ? html`<button class="${key === 'starter' ? 'main' : ''}" data-plan="${key}" ${current || !canPay(config) ? html`disabled` : ''}>${current ? 'Your current plan' : live ? `Switch to ${p.name}, ${interval === 'year' ? 'yearly' : 'monthly'}` : `Choose ${p.name}`}</button>`
           : html`<a class="btn ${key === 'starter' ? 'main' : ''}" href="/signup">Start 7-day free trial</a>`}
       </section>`;
     })}</div>`;
@@ -55,14 +60,28 @@ export function mountPlans(el, config, me, interval = me?.billing.interval || 'y
   }));
 }
 
-export function landing({ me, config, root }) {
+const PITCH = {
+  everyone: {
+    title: html`Keep <mark>client data</mark> out of ChatGPT`,
+    lead: 'Blotward is a browser extension for small teams. It spots passwords, card numbers and client details as someone pastes them into an AI tool, and blots them out before they get there.',
+  },
+  accountants: {
+    title: html`Keep <mark>client tax data</mark> out of ChatGPT`,
+    lead: 'Blotward is a browser extension for small accounting firms. It spots Social Security numbers, EINs and bank details as someone pastes them into an AI tool, and blots them out before they get there.',
+    note: 'Client names are caught once you add them to your own list. US tax and bank numbers written without dashes are caught when a label such as “EIN” or “routing” is next to them.',
+    sample: ACCOUNTANT_SAMPLE,
+  },
+};
+export const accountants = (ctx) => landing({ ...ctx, pitch: PITCH.accountants });
+
+export function landing({ me, config, root, pitch = PITCH.everyone }) {
   root.innerHTML = shell(me, html`
     <div class="wrap hero">
-      <h1>Keep <mark>client data</mark> out of ChatGPT</h1>
-      <p class="lead">Blotward is a browser extension for small teams. It spots passwords, card numbers and client details as someone pastes them into an AI tool, and blots them out before they get there.</p>
+      <h1>${pitch.title}</h1>
+      <p class="lead">${pitch.lead}</p>
       <div class="actions"><a class="btn main" href="${me ? '/app' : '/signup'}">${me ? 'Open your dashboard' : 'Start 7-day free trial'}</a><span class="muted">No card needed. Set up in about five minutes.</span></div>
       ${demoView()}
-      <p class="small muted">Edit the text on the left. This runs in your browser and nothing you type here is sent anywhere.</p>
+      <p class="small muted">Edit the text on the left. This runs in your browser and nothing you type here is sent anywhere. ${pitch.note || ''}</p>
     </div>
     <section class="band"><div class="wrap split">
       <h2>From first install to an answer for your clients</h2>
@@ -90,7 +109,7 @@ export function landing({ me, config, root }) {
       <p>Try everything free for 7 days, then pick a plan.</p>
       <div id="plans"></div>
     </div></section>`);
-  mountDemo(() => DEMO_POLICY);
+  mountDemo(() => DEMO_POLICY, pitch.sample);
   mountPlans($('#plans'), config, me);
 }
 
@@ -115,10 +134,11 @@ export function pricing({ me, config, root }) {
 export function signup({ root, config, go }) {
   root.innerHTML = shell(null, html`<div class="narrow">
     <h1>Start your free trial</h1><p>Seven days, every feature, no card.</p>
+    ${config.legal.effective ? '' : html`<p><mark>Early preview.</mark> Our policies are still drafts, so please test with made-up details only.</p>`}
     <form>
       <div class="field"><label for="company">Company name</label><input id="company" name="company" required maxlength="80" autocomplete="organization"></div>
       <div class="field"><label for="email">Work email</label><input id="email" name="email" type="email" required autocomplete="email"></div>
-      <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" required minlength="10" autocomplete="new-password" aria-describedby="pw"><span id="pw" class="small muted">At least 10 characters.</span></div>
+      <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" required minlength="10" autocomplete="new-password" aria-describedby="pw"><span id="pw" class="small muted">At least 10 characters.${config.email ? '' : ' Keep it safe: we can’t reset it by email yet.'}</span></div>
       <p class="error" role="alert"></p>
       ${config.legal.effective ? html`<p class="small muted">By creating an account you agree to the <a href="/terms">terms</a> and confirm you’ve read the <a href="/privacy">privacy policy</a>.</p>` : ''}
       <button class="main">Create account</button>
@@ -140,7 +160,13 @@ export function login({ root, go }) {
   onSubmit($('form'), async (f) => { await api('POST', '/login', Object.fromEntries(f)); go('/app'); });
 }
 
-export function forgot({ root, me }) {
+export function forgot({ root, me, config }) {
+  if (!config.email) {
+    root.innerHTML = shell(me, html`<div class="narrow"><h1>Reset your password</h1>
+      <p>Password resets by email aren’t available yet, because Blotward is in early preview.${config.legal.email ? html` Write to <a href="mailto:${config.legal.email}">${config.legal.email}</a> and we’ll help.` : ''}</p>
+      <p class="small actions"><a href="/login">Back to log in</a></p></div>`);
+    return;
+  }
   root.innerHTML = shell(me, html`<div class="narrow">
     <h1>Reset your password</h1><p>Enter your work email and we’ll send you a link.</p>
     <form>

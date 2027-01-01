@@ -5,6 +5,7 @@ import * as legal from './legal.js';
 
 const ROUTES = [
   [/^\/$/, pub.landing, 'Blotward: keep client data out of AI tools'],
+  [/^\/accountants$/, pub.accountants, 'For accountants'],
   [/^\/pricing$/, pub.pricing, 'Pricing'],
   [/^\/signup$/, pub.signup, 'Start your free trial'],
   [/^\/login$/, pub.login, 'Log in'],
